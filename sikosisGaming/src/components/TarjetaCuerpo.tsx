@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { dinero } from "../logica/validaciones";
 
 // ==========================================
 // COMPONENTE TARJETA CUERPO
@@ -7,12 +8,12 @@ import type { ReactNode } from "react";
 // Recibe los datos descriptivos y utiliza renderizado condicional en JSX
 // para mostrar solo los elementos que tengan valor asignado.
 interface Props {
-  clase?: string;       // Clase CSS contenedora (por defecto "card-body")
-  categoria?: string;   // Categoría del producto (ej: "Accesorios")
-  titulo: string;       // Título principal de la tarjeta
-  precio?: number;      // Precio del producto
-  stock?: number;       // Cantidad de stock disponible
-  texto?: string;       // Descripción del producto
+  clase?: string; // Clase CSS contenedora (por defecto "card-body")
+  categoria?: string; // Categoría del producto (ej: "Accesorios")
+  titulo: string; // Título principal de la tarjeta
+  precio?: number; // Precio del producto
+  stock?: number; // Cantidad de stock disponible
+  texto?: string; // Descripción del producto
   children?: ReactNode; // Elementos adicionales (ej: botones de acción)
 }
 
@@ -33,9 +34,7 @@ function TarjetaCuerpo({
       <h3 className="h5 card-title">{titulo}</h3>
 
       {/* Formateo de precio a formato de moneda chilena con separador de miles */}
-      {precio !== undefined && (
-        <p className="precio">${precio.toLocaleString("es-CL")}</p>
-      )}
+      {precio !== undefined && <p className="precio">{dinero(precio)}</p>}
 
       {/* Operador ternario: si el stock es mayor a 0 muestra disponibles, de lo contrario 'Agotado' */}
       {stock !== undefined && (

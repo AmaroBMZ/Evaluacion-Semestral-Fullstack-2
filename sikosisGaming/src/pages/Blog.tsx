@@ -1,4 +1,4 @@
-﻿function Blog() {
+function Blog() {
   return <main className="container py-4"><h1 className="text-center mb-4" id="noticias">Noticias y consejos</h1>
     <article className="panel p-4 mb-4"><div className="row align-items-center g-4"><div className="col-md-6"><h2>Cómo organizar tu espacio de juego</h2><p>Un escritorio ordenado ayuda a tener tus accesorios a mano.</p><a className="btn boton-verde" href="#articulo-espacio">Leer artículo</a></div><div className="col-md-6"><img className="img-fluid foto-portada" src="/imagenes/setup.jpg" alt="Cómo organizar tu espacio de juego" width="640" height="420" loading="lazy" /></div></div></article>
     <article className="panel p-4 mb-4"><div className="row align-items-center g-4"><div className="col-md-6"><h2>Control o teclado: ¿qué prefieres?</h2><p>Dos formas de jugar que se adaptan a distintos gustos.</p><a className="btn boton-verde" href="#articulo-control">Leer artículo</a></div><div className="col-md-6"><img className="img-fluid foto-portada" src="/imagenes/control.jpg" alt="Control para videojuegos" width="640" height="420" loading="lazy" /></div></div></article>

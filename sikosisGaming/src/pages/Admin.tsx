@@ -1,6 +1,43 @@
-﻿const secciones = [["admin", "Resumen"], ["admin-productos", "Productos"], ["admin-ordenes", "Órdenes"], ["admin-usuarios", "Usuarios"], ["admin-mensajes", "Mensajes"]];
-function Admin({ vista }: { vista: string }) {
-  const nombre = secciones.find(([ruta]) => ruta === vista)?.[1] ?? "Resumen";
-  return <main className="container py-4"><h1>Panel de gestión</h1><div className="aviso mb-4">La administración de productos, cuentas, pedidos y mensajes aún no está conectada a los datos de la tienda.</div><div className="admin-grid"><nav className="menu-admin" aria-label="Menú de gestión">{secciones.map(([ruta, titulo]) => <a className={`btn ${ruta === vista ? "boton-verde" : "btn-outline-dark"}`} href={`#${ruta}`} key={ruta}>{titulo}</a>)}</nav><section className="panel p-4"><h2>{nombre}</h2>{vista === "admin" ? <><p>Resumen de Sikosis Gaming</p><div className="row g-3 mt-2">{[["Productos", "8 productos de ejemplo"], ["Usuarios", "3 perfiles de demostración"], ["Órdenes", "Pedidos de prueba"], ["Mensajes", "Consultas de contacto"]].map(([titulo, texto]) => <div className="col-sm-6" key={titulo}><article className="card card-body"><h3 className="h5">{titulo}</h3><p>{texto}</p></article></div>)}</div></> : vista === "admin-productos" ? <><p>Revisa disponibilidad y stock crítico de los productos.</p><a className="btn boton-verde" href="#productos">Abrir catálogo</a></> : vista === "admin-usuarios" ? <p>Gestión de perfiles Cliente, Vendedor y Administrador.</p> : vista === "admin-ordenes" ? <p>Consulta de pedidos de demostración y sus productos.</p> : <p>Mensajes recibidos desde el formulario de contacto.</p>}</section></div></main>;
+import { NavLink, Outlet } from "react-router-dom";
+import { useTienda } from "../estado/TiendaContexto";
+
+// Layout del panel: Outlet monta resumen, productos, órdenes, usuarios o mensajes.
+export default function Admin() {
+  const { usuario } = useTienda();
+  const admin = usuario?.rol === "Administrador";
+  const secciones = [
+    ...(admin ? [["/admin", "Resumen"]] : []),
+    ["/admin/productos", "Productos"],
+    ["/admin/ordenes", "Órdenes"],
+    ...(admin
+      ? [
+          ["/admin/usuarios", "Usuarios"],
+          ["/admin/mensajes", "Mensajes"],
+        ]
+      : []),
+  ];
+  return (
+    <main className="container py-4">
+      <h1>Panel de gestión</h1>
+      <div className="admin-grid">
+        <nav className="menu-admin" aria-label="Menú de gestión">
+          {secciones.map(([ruta, titulo]) => (
+            <NavLink
+              key={ruta}
+              to={ruta}
+              end={ruta === "/admin"}
+              className={({ isActive }) =>
+                `btn ${isActive ? "boton-verde" : "btn-outline-dark"}`
+              }
+            >
+              {titulo}
+            </NavLink>
+          ))}
+        </nav>
+        <section id="panel-admin" className="panel p-4">
+          <Outlet />
+        </section>
+      </div>
+    </main>
+  );
 }
-export default Admin;

@@ -1,14 +1,170 @@
-﻿import type { Producto } from "../data/productos";
+import { Link } from "react-router-dom";
+import { useTienda } from "../estado/TiendaContexto";
+import { cambiarCantidad, crearPedido } from "../logica/operaciones";
+import { dinero, redondear } from "../logica/validaciones";
+import ImagenProducto from "../components/ImagenProducto";
 
-interface Props { carrito: Producto[]; alQuitar: (codigo: string) => void; }
-function Carrito({ carrito, alQuitar }: Props) {
-  const total = carrito.reduce((suma, p) => suma + p.precio, 0);
-  const clp = new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 });
+export default function Carrito() {
+  const { datos, usuario, carrito, cambiar } = useTienda();
+  const total = redondear(
+    carrito.reduce(
+      (suma, item) =>
+        suma +
+        redondear(
+          (datos.productos.find((p) => p.codigo === item.codigo)?.precio ?? 0) *
+            item.cantidad,
+        ),
+      0,
+    ),
+  );
+  const valido =
+    carrito.length > 0 &&
+    carrito.every(
+      (item) =>
+        item.cantidad <=
+        (datos.productos.find((p) => p.codigo === item.codigo)?.stock ?? 0),
+    );
   return (
     <main className="container py-4">
-      <p className="categoria">TU COMPRA</p><h1>Carrito</h1><p className="mb-4">Revisa los productos que agregaste. Esta tienda realiza una simulación académica y no procesa pagos ni despachos.</p>
-      {carrito.length === 0 ? <section className="panel p-4"><h2>Tu carrito está vacío</h2><p>Cuando agregues productos desde el catálogo aparecerán aquí.</p><a className="btn boton-verde mt-3" href="#productos">Explorar productos</a></section> : <div className="carrito-grid"><section className="panel p-4" aria-label="Productos en el carrito">{carrito.map((p, i) => <article className="fila-carrito" key={`${p.codigo}-${i}`}><img src={p.imagen} alt="" width="100" height="80" /><div><h2 className="h5">{p.nombre}</h2><p>{p.categoria} · {clp.format(p.precio)}</p></div><button className="btn btn-outline-danger" onClick={() => alQuitar(p.codigo)} aria-label={`Quitar ${p.nombre}`}>Quitar</button></article>)}</section><aside className="panel p-4"><h2>Resumen</h2><p>Productos: {carrito.length}</p><p className="precio">Total: {clp.format(total)}</p><p className="small">El total es referencial. No se realiza ningún cobro.</p><button className="btn boton-verde mt-2" disabled>Continuar (demostración)</button></aside></div>}
+      <p className="categoria">TU COMPRA</p>
+      <h1>Carrito</h1>
+      <p>Pedido académico sin cobros ni despachos reales.</p>
+      {!carrito.length ? (
+        <section className="panel p-4">
+          <h2>Tu carrito está vacío</h2>
+          <Link className="btn boton-verde" to="/productos">
+            Explorar productos
+          </Link>
+        </section>
+      ) : (
+        <div className="carrito-grid">
+          <section className="panel p-4" aria-label="Productos en el carrito">
+            {carrito.map((item) => {
+              const producto = datos.productos.find(
+                (p) => p.codigo === item.codigo,
+              );
+              return (
+                <article className="fila-carrito" key={item.codigo}>
+                  {producto && (
+                    <ImagenProducto
+                      src={producto.imagen}
+                      alt=""
+                      width={100}
+                      height={80}
+                    />
+                  )}
+                  <div>
+                    <h2 className="h5">
+                      {producto?.nombre ?? `Producto eliminado: ${item.codigo}`}
+                    </h2>
+                    {producto && (
+                      <>
+                        <p>
+                          {dinero(producto.precio)} por unidad · Stock:{" "}
+                          {producto.stock}
+                        </p>
+                        <label>
+                          Cantidad de {producto.nombre}
+                          <input
+                            className="form-control cantidad"
+                            type="number"
+                            min={1}
+                            max={producto.stock}
+                            step={1}
+                            value={item.cantidad}
+                            onChange={(evento) => {
+                              const cantidad = Number(evento.target.value);
+                              cambiar(
+                                (actuales, actor) =>
+                                  cambiarCantidad(
+                                    actuales,
+                                    actor?.correo ?? "visitante",
+                                    item.codigo,
+                                    cantidad,
+                                  ),
+                                "Cantidad actualizada.",
+                              );
+                            }}
+                          />
+                        </label>
+                        {item.cantidad > producto.stock && (
+                          <p className="error-campo">
+                            Reduce la cantidad: supera el stock disponible.
+                          </p>
+                        )}
+                        <p>
+                          Subtotal:{" "}
+                          {dinero(redondear(producto.precio * item.cantidad))}
+                        </p>
+                      </>
+                    )}
+                  </div>
+                  <button
+                    className="btn btn-outline-danger"
+                    onClick={() =>
+                      cambiar((actuales, actor) => {
+                        const cuenta = actor?.correo ?? "visitante";
+                        actuales.carritos[cuenta] = (
+                          actuales.carritos[cuenta] ?? []
+                        ).filter((i) => i.codigo !== item.codigo);
+                      }, "Producto retirado del carrito.")
+                    }
+                  >
+                    Quitar
+                  </button>
+                </article>
+              );
+            })}
+            <button
+              className="btn btn-outline-danger mt-3"
+              onClick={() => {
+                if (window.confirm("¿Quitar todos los productos del carrito?"))
+                  cambiar((actuales, actor) => {
+                    actuales.carritos[actor?.correo ?? "visitante"] = [];
+                  }, "Carrito vacío.");
+              }}
+            >
+              Vaciar carrito
+            </button>
+          </section>
+          <aside className="panel p-4">
+            <h2>Resumen</h2>
+            <p>Unidades: {carrito.reduce((suma, i) => suma + i.cantidad, 0)}</p>
+            <p className="precio">Total: {dinero(total)}</p>
+            {usuario?.rol === "Cliente" ? (
+              <>
+                <p>
+                  Dirección de entrega: {usuario.direccion}, {usuario.comuna},{" "}
+                  {usuario.region}
+                </p>
+                <Link to="/cliente#mis-datos">Revisar mi dirección</Link>
+              </>
+            ) : (
+              <p>
+                <Link to="/login">Inicia sesión como Cliente</Link> para
+                confirmar.
+              </p>
+            )}
+            <button
+              className="btn boton-verde mt-3"
+              disabled={!valido || usuario?.rol !== "Cliente"}
+              onClick={() => {
+                // Se vuelve a leer el almacenamiento dentro de cambiar antes de descontar stock.
+                if (
+                  window.confirm(
+                    "¿Confirmar este pedido de demostración? Se descontará stock, sin cobros ni despachos.",
+                  )
+                )
+                  cambiar((actuales, actor) => {
+                    crearPedido(actuales, actor);
+                  }, "Pedido registrado. Puedes verlo en Mi perfil y compras. No se realizó ningún cobro.");
+              }}
+            >
+              Confirmar pedido de prueba
+            </button>
+          </aside>
+        </div>
+      )}
     </main>
   );
 }
-export default Carrito;

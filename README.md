@@ -1,14 +1,127 @@
-# Sikosis Gaming
+# Sikosis Gaming — React, TypeScript y Vite
 
-Tienda académica DSY1104 con HTML, CSS y JavaScript sencillo, separado por responsabilidades y comentado en español. Mantiene el diseño gris y verde del proyecto.
+Proyecto académico Full Stack II de Amaro Barria y Felipe Hernández. Esta versión está en la rama `migracion` y recupera la lógica de la tienda HTML/JavaScript de `main` usando componentes, estado y eventos React.
 
-## Cómo abrir
+## Ejecutar en Windows
 
-Abre `paginas/Inicio.html` o `index.html` con **Live Server** en VS Code. Mantén la misma dirección y puerto: el almacenamiento pertenece a ese origen. No necesitas backend, base de datos ni paquetes para usar la tienda. Abrir con `file://` puede funcionar, pero la persistencia entre archivos depende del navegador; para evaluar usa un servidor estático.
+Requisito: Node.js compatible con Vite 8 (se verificó con Node 24.18.0). Abre una terminal en la raíz del repositorio:
 
-Las imágenes y regiones están incluidas localmente. Bootstrap 5.3.3 se carga desde un CDN y requiere internet, al igual que el video de YouTube y las imágenes HTTPS que agregues.
+```powershell
+cd sikosisGaming
+npm.cmd ci
+npm.cmd run dev
+```
 
-## Cuentas de demostración
+Abre la URL que indique Vite. En PowerShell se usa `npm.cmd` para evitar que la política de ejecución bloquee `npm.ps1`. No abras `index.html` con doble clic ni con Live Server: esta aplicación requiere Vite.
+
+```powershell
+npm.cmd run build      # TypeScript y compilación de producción en dist/
+npm.cmd run lint       # Revisión de TypeScript/React con ESLint
+npm.cmd run preview    # Servir la compilación de dist/
+```
+
+## Qué se corrigió
+
+- Instalación de **`react-router-dom`**. `BrowserRouter` reemplaza la navegación manual basada en `window.location.hash`.
+- `Link` para navegar dentro de la tienda; `NavLink` en los menús para indicar la sección activa. Se conservan los `<a href>` de enlaces externos y anclas dentro de una página.
+- Rutas de catálogo y detalle: `/productos` y `/productos/:codigo`. Una URL inexistente muestra un mensaje, sin caer silenciosamente en Inicio.
+- Navbar y footer comunes. El router decide qué página se monta; el navbar no importa ni ejecuta las páginas.
+- Formularios, carrito y panel conectados a datos persistentes. La versión previa de `migracion` tenía varias pantallas sin operaciones reales.
+- Comentarios en español, validaciones compartidas, pruebas de navegador y documentación de la migración.
+
+## Dónde se ejecuta cada componente
+
+El navegador carga `sikosisGaming/index.html`, cuyo script inicia `src/main.tsx`. `createRoot` monta React en el elemento `#root`:
+
+```text
+main.tsx
+└── StrictMode
+    └── BrowserRouter                  Proporciona las rutas y la navegación
+        └── TiendaProveedor            Mantiene datos, sesión, carrito y avisos
+            └── App                    Declara las rutas
+                ├── DesplazamientoRuta Ajusta foco, título y desplazamiento
+                ├── Navbar             Siempre visible; Link/NavLink
+                ├── Routes             Monta la página según la URL
+                │   ├── Inicio → Hero, Contenedor, Tarjeta
+                │   ├── Productos → Contenedor, Tarjeta
+                │   │   └── Tarjeta → ImagenProducto, TarjetaCuerpo, Boton2
+                │   ├── DetalleProducto → ImagenProducto, Formulario
+                │   ├── Carrito → ImagenProducto
+                │   ├── Registro → FormularioUsuario → Formulario, Campo
+                │   ├── Login / Contacto → Formulario, Campo
+                │   ├── Cliente → FormularioUsuario, Formulario, ListaOrdenes
+                │   ├── Admin → Outlet → vistas de Gestion.tsx
+                │   └── Blog / Nosotros
+                └── Footer             Siempre visible
+```
+
+Importar un componente permite usarlo en JSX; no significa que todas las páginas deban mostrarse juntas. `Routes` elige la coincidencia y `Outlet` muestra la ruta hija del panel. `Boton.tsx` conserva un alias de `Boton2`; no necesita montarse por separado. `App.css`, `index.css` y los assets de ejemplo de Vite no se importan en el recorrido actual. El diseño activo está en `src/estilos.css`, cargado después de Bootstrap.
+
+## Rutas y permisos
+
+| Ruta | Componente | Acceso |
+| --- | --- | --- |
+| `/` | `Inicio` | Público |
+| `/inicio` | Redirección a `/` | Público |
+| `/productos` | `Productos` | Público |
+| `/productos/:codigo` | `DetalleProducto`, lee `codigo` con `useParams` | Público |
+| `/carrito` | `Carrito` | Público; solo Cliente confirma pedidos |
+| `/blog`, `/nosotros`, `/contacto` | `Blog`, `Nosotros`, `Contacto` | Público |
+| `/login`, `/registro` | `Login`, `Registro` | Público |
+| `/cliente` | `Cliente` | Cliente |
+| `/admin` | `Admin` + `ResumenAdmin` | Administrador; Vendedor se redirige a productos |
+| `/admin/productos` | `ProductosAdmin` | Administrador y Vendedor |
+| `/admin/productos/nuevo` | `EditarProducto` | Administrador |
+| `/admin/productos/:codigo/editar` | `EditarProducto` | Administrador |
+| `/admin/ordenes` | `OrdenesAdmin` + `ListaOrdenes` | Administrador y Vendedor |
+| `/admin/usuarios` | `UsuariosAdmin` | Administrador |
+| `/admin/usuarios/nuevo` | `EditarUsuario` | Administrador |
+| `/admin/usuarios/:correo` | `VerUsuario` | Administrador |
+| `/admin/usuarios/:correo/editar` | `EditarUsuario` | Administrador |
+| `/admin/mensajes` | `MensajesAdmin` | Administrador |
+| Cualquier otra | Página no encontrada | Público |
+
+Ejemplo: `/productos/control`. Los filtros usan `/productos?categoria=Consolas&buscar=portátil`. Los códigos y correos se codifican con `encodeURIComponent` al construir enlaces. Las antiguas URL HTML y `#detalle-control` fueron sustituidas por estas rutas.
+
+Para alojar la compilación con `BrowserRouter`, el servidor debe devolver `index.html` para rutas de la aplicación que no sean archivos. Vite ya permite abrir y recargar rutas directamente. Un hosting estático sin esa regla puede devolver 404 al recargar `/productos/control`. La configuración actual supone alojamiento en la raíz del dominio; un subdirectorio requiere adaptar `base`, `basename` y las rutas de imágenes.
+
+## Funciones recuperadas de main
+
+- Catálogo compartido por Inicio y Productos; búsqueda, categorías, imágenes alternativas y detalle con cantidad.
+- Carrito por cuenta y carrito de visitante, cantidades enteras, control de stock, quitar y vaciar.
+- Fusión del carrito de visitante al ingresar como Cliente, limitada al stock actual.
+- Registro con RUN módulo 11, dominios de correo permitidos, confirmación de contraseña y rechazo de duplicados.
+- Selección dependiente de región/comuna con los datos locales de `main`; al cambiar región se borra la comuna anterior.
+- Inicio/cierre de sesión, cuenta activa y permisos Cliente/Vendedor/Administrador.
+- Pedidos de prueba: verifican disponibilidad otra vez, descuentan stock, vacían el carrito y conservan copia de productos, precios y entrega.
+- Perfil del Cliente, compras propias y cambio de correo/contraseña confirmando la contraseña actual. El cambio de correo conserva las referencias del carrito y pedidos.
+- Contacto persistente, visible al Administrador; no envía correos reales.
+- Administración de productos: crear, consultar, editar, eliminar y alertas de stock crítico.
+- Administración de usuarios: crear, consultar, editar perfil y activar/desactivar. Un administrador no puede desactivarse ni quitarse su propio perfil.
+- Vendedor: consulta productos y órdenes, sin edición ni acceso a usuarios o mensajes.
+- Blog, artículos, video, Nosotros, foco de teclado y diseño adaptable.
+
+La comparación por función y la explicación del flujo están en [docs/MIGRACION_REACT.md](docs/MIGRACION_REACT.md).
+
+## Datos, persistencia y reglas
+
+`TiendaProveedor` expone los datos mediante `useTienda()`. Las reglas de negocio están en `src/logica/operaciones.ts`; las validaciones, en `validaciones.ts`; la lectura/escritura, en `almacenamiento.ts`.
+
+- `localStorage`: clave **`sikosis-datos-v1`** con productos, usuarios, carritos, órdenes y mensajes.
+- `sessionStorage`: clave **`sikosis-sesion-v1`** con el correo de la cuenta activa en esa pestaña.
+- Se conserva el formato de `main`, incluidas imágenes `imagenes/...`, que React normaliza a `/imagenes/...`. Los datos previos solo son visibles si se usa el mismo navegador y origen (protocolo, host y puerto); cambiar desde Live Server a Vite no transfiere los datos automáticamente.
+- Cada cambio vuelve a leer los datos, valida y guarda antes de actualizar la interfaz. Los errores de lectura/escritura se muestran sin sobrescribir un JSON corrupto con ejemplos ni anunciar éxito.
+- El evento `storage` actualiza las otras pestañas del mismo origen. Esto no sustituye una transacción de servidor si dos pestañas escriben exactamente a la vez.
+- El carrito usa precios actuales y no reserva stock. Cada orden guarda una copia histórica. Modificar el perfil o eliminar un producto no reescribe pedidos anteriores.
+- Precio: número no negativo, mostrado con hasta dos decimales. Stock y umbral crítico: enteros no negativos; crítico vacío significa sin umbral.
+- El código de producto y el correo de usuario no cambian desde administración. En edición de usuario, ambas contraseñas vacías conservan la actual.
+- El registro público siempre crea un Cliente activo. Correo opcional en contacto; si se escribe, se valida. Textos obligatorios de solo espacios no se aceptan.
+
+Es una simulación de frontend, sin API, SQL, pagos ni despacho. Las credenciales de prueba están visibles en el código/almacenamiento; los permisos del navegador no proporcionan autenticación de producción. La futura API deberá comprobar identidad/permisos y confirmar pedidos con una transacción de stock en el servidor.
+
+Para reiniciar voluntariamente la demostración, elimina **solo** estas dos claves desde las herramientas del navegador y recarga. Se perderán los datos locales creados en ese origen. No hace falta reiniciar para aplicar cambios de código; las semillas no reemplazan datos guardados.
+
+## Cuentas iniciales
 
 | Perfil | Correo | Contraseña |
 | --- | --- | --- |
@@ -16,111 +129,45 @@ Las imágenes y regiones están incluidas localmente. Bootstrap 5.3.3 se carga d
 | Vendedor | vendedor@duoc.cl | Venta123 |
 | Cliente | cliente@gmail.com | Cliente123 |
 
-Puedes registrar más clientes. Ejemplo válido de RUN: `123456785`. No se permiten RUN o correos duplicados. Usa datos ficticios y contraseñas de prueba.
+Usa datos ficticios. RUN válido para una cuenta de prueba nueva: `123456785`. Si cambias una cuenta desde la aplicación, utiliza sus credenciales actualizadas.
 
-## Funciones incluidas
+## Comprobaciones
 
-- Catálogo desde un arreglo, búsqueda por nombre y filtro de categoría.
-- Detalles actualizados y disponibilidad de productos.
-- Carrito persistente con cantidades, eliminación y total automático.
-- Registro con RUN módulo 11, correos permitidos, confirmación de contraseña y comunas dependientes.
-- Sesión y perfiles Cliente, Vendedor y Administrador.
-- Contacto: mensajes guardados y visibles al administrador; no se envían correos reales.
-- Productos administrativos: listar, crear, ver, editar y eliminar; alertas de stock crítico.
-- Usuarios administrativos: listar, crear, ver, editar perfiles y activar/desactivar.
-- Pedido de prueba: descuenta stock y genera una orden sin cobro ni despacho.
-- Vendedor: consulta listado/detalle de productos y órdenes; no modifica datos ni accede a usuarios o mensajes.
-- Validaciones al escribir y enviar, errores personalizados, navegación por teclado y diseño adaptable.
-- Nosotros, Blog, dos artículos y video.
+Desde `sikosisGaming`:
 
-## Archivos para estudiar
-
-```text
-Evaluacion Semestre/
-├── index.html         Entrada del sitio
-├── paginas/           Páginas HTML de la tienda y el panel
-├── css/               Estilos propios
-├── js/                Lógica y datos JavaScript
-└── imagenes/          Fotografías y logo
+```powershell
+npx.cmd playwright install chromium  # Solo la primera vez en cada equipo
+npm.cmd run test:e2e
 ```
 
-| Archivo | Función |
-| --- | --- |
-| `js/datos.js` | Arreglos iniciales de productos, cuentas y categorías. |
-| `js/regiones.js` | Arreglo local de 16 regiones y 346 comunas. |
-| `js/app.js` | Almacenamiento, sesión, catálogo, carrito y validaciones compartidas. |
-| `js/admin.js` | Permisos y vistas del panel. |
-| `paginas/admin.html` | Menú y plantillas HTML para productos y usuarios. |
-| `paginas/detalle-producto.html` | Detalle seleccionado mediante `?codigo=...`. |
-| `paginas/detalle-*.html` anteriores | Conservan enlaces antiguos y usan el mismo código de detalle. |
-| `css/estilos.css` | Diseño, colores, errores y adaptación de pantalla. |
+Las pruebas usan un navegador aislado y un servidor temporal en `127.0.0.1:4173`; no modifican los datos del navegador personal. El puerto debe estar libre. `playwright.config.ts` y `tests/tienda.spec.ts` forman parte del repositorio; capturas y resultados se ignoran en Git.
 
-Los scripts utilizan `defer`, en orden: datos, regiones, aplicación y administración. No hay React, clases ni compilación. El panel usa `paginas/admin.html?vista=...` para reutilizar la misma estructura sin duplicar páginas.
+Cobertura: rutas directas, navbar activo, Atrás/Adelante, navegación sin recarga, carrito persistente, fusión, cantidades y stock, pedidos e historial, registro/duplicados, región/comuna, cambio de credenciales, contacto, productos administrativos, cuentas/perfiles, restricciones del vendedor, almacenamiento corrupto/sin espacio, actualización entre pestañas y catálogo móvil. Las pruebas no acreditan un backend ni disponibilidad del servicio en producción.
 
-## Reglas del proyecto
+## Estructura para estudiar
 
-1. Agregar un producto existente suma cantidades sin superar su stock. Solo se aceptan enteros positivos.
-2. Cada cuenta tiene su carrito. Al ingresar como cliente se combina el carrito de visitante, limitado al stock disponible.
-3. El carrito no reserva stock. Al confirmar se vuelve a comprobar y se descuenta la cantidad.
-4. El carrito usa precios actuales. Cada orden conserva una copia de los nombres y precios del momento de confirmar.
-5. Eliminar un producto lo retira también de los carritos; no borra las órdenes anteriores.
-6. Se admite precio cero y decimal; se muestra con hasta dos decimales. Stock y stock crítico son enteros no negativos.
-7. Código de producto y correo de usuario son identificadores estables y no se cambian al editar.
-8. En edición de usuario, dejar ambas contraseñas vacías conserva la actual. Un administrador no puede desactivarse ni quitarse su propio perfil.
-9. El registro público siempre crea un Cliente. El perfil se administra desde el panel.
-10. El correo de contacto es opcional; si se completa se valida. Un comentario de solo espacios no es válido.
+```text
+sikosisGaming/
+├── src/
+│   ├── main.tsx             Montaje de React y proveedores
+│   ├── App.tsx              Rutas, permisos y estructura común
+│   ├── components/          Elementos reutilizables y formularios
+│   ├── pages/               Pantallas de cada ruta
+│   ├── estado/              Contexto y proveedor de la tienda
+│   ├── logica/              Reglas, validaciones y persistencia
+│   ├── data/                Interfaces, datos iniciales y regiones
+│   └── estilos.css          Estilos propios
+├── public/imagenes/         Imágenes conservadas
+├── tests/                   Pruebas de navegador
+└── package.json             Dependencias y comandos
+```
 
-## Persistencia y límites
+## Fuentes y colaboración
 
-`localStorage` guarda la clave `sikosis-datos-v1`: productos, usuarios, carritos, órdenes y mensajes. `sessionStorage` guarda `sikosis-sesion-v1`.
+- [Repositorio del equipo](https://github.com/AmaroBMZ/Evaluacion-Semestral-Fullstack-2). Referencia de la lógica original: `main`, commit `0cf19fe`.
+- [React Router: rutas declarativas](https://reactrouter.com/start/declarative/routing), [navegación](https://reactrouter.com/start/declarative/navigating) y [paquete react-router-dom](https://api.reactrouter.com/v7/modules/react-router-dom.html).
+- [Bootstrap](https://getbootstrap.com/), instalado como dependencia local.
+- [Origen de regiones/comunas](https://github.com/climoralesg/api-regiones-provincias-comunas-Chile/blob/main/territoriochile.json); se conserva la copia incluida en `main`.
+- [Fuentes de imágenes](sikosisGaming/public/imagenes/FUENTES.md) y [video oficial de Minecraft](https://www.youtube.com/watch?v=MmB9b5njVbA).
 
-Es una **simulación de frontend**, no autenticación segura de producción. Las credenciales de prueba son visibles/editables en el navegador. Los permisos controlan el recorrido de la interfaz; la seguridad real requiere un servidor que verifique identidad/permisos y almacene credenciales de forma segura. No hay pagos reales, despacho ni sincronización entre equipos.
-
-Para reiniciar voluntariamente la demostración, elimina solo esas dos claves en las herramientas de almacenamiento del navegador y recarga. Se perderán los datos creados en ese origen y volverán los ejemplos de `js/datos.js`. Los datos corruptos no se sobrescriben automáticamente: la aplicación muestra un aviso.
-
-## Entrega y colaboración
-
-Remoto configurado: https://github.com/AmaroBMZ/Evaluacion-Semestre
-
-El historial existente incluye aportes de AmaroBMZ y Felipe546 y merges. Esta actualización no inventa contribuciones, no reescribe commits ni hace push. El equipo debe comprender los cambios, hacer commits descriptivos reales y comprobar que la versión final esté en el repositorio público.
-
-La disponibilidad del 95 % solo puede medirse después de publicar durante el período de evaluación. Las pruebas locales no sustituyen esa medición ni la presentación individual.
-
-## Fuentes
-
-- Los tres PDF proporcionados: pauta, Anexo 1 y ERS. Los originales se conservaron.
-- Bootstrap 5.3.3: https://getbootstrap.com/; cargado desde CDN, bajo licencia MIT.
-- Regiones/comunas: https://github.com/climoralesg/api-regiones-provincias-comunas-Chile/blob/main/territoriochile.json. Se usa una copia local porque no se recibió el arreglo complementario del curso.
-- Fotografías existentes: `imagenes/FUENTES.md`.
-- Video oficial de Minecraft: https://www.youtube.com/watch?v=MmB9b5njVbA.
-
-Desarrolladores indicados en el ERS original: Amaro Barria y Felipe Hernández.
-
-## Panel de cliente
-
-Desde **Mi perfil y compras**, una cuenta Cliente puede consultar sus propios pedidos y desplegar productos, cantidades, precios, total, estado y direcci?n registrada. Tambi?n puede editar nombre, apellidos, tel?fono opcional, nacimiento, direcci?n, regi?n y comuna. Correo y RUN se muestran como identificadores de la cuenta.
-
-Los pedidos nuevos conservan una copia de los datos de entrega al confirmar. Cambiar el perfil no modifica pedidos anteriores; los antiguos que no tienen direcci?n lo indican expresamente. El estado sigue siendo el del pedido de demostraci?n, sin seguimiento de despacho real. El carrito permite revisar la direcci?n y acceder al perfil antes de confirmar.
-
-## Productos y futura base SQL
-
-Las tarjetas se generan con `tarjetaProducto(producto)` y el detalle con `mostrarDetalle()`, en `js/productos-vista.js`. El HTML contiene el contenedor `lista-productos`, sin tarjetas individuales. El filtro de categorias tambien se completa con JavaScript.
-
-`js/productos-datos.js` contiene la carga inicial de ejemplo. Actualmente se copia a `localStorage`; los cambios del administrador siguen siendo la fuente de los productos mostrados. Modificar los ejemplos no reemplaza datos ya guardados en un navegador.
-
-Contrato actual de cada producto:
-
-| Campo | Tipo | Uso |
-| --- | --- | --- |
-| codigo | string | Identificador unico y estable |
-| nombre | string | Nombre visible |
-| descripcion | string | Texto del detalle |
-| precio | number | Precio no negativo |
-| stock | integer | Unidades disponibles |
-| critico | integer o null | Umbral opcional de alerta |
-| imagen | string | Ruta local o URL HTTPS |
-| categoria | string | Nombre de la categoria |
-
-La futura conexion sera: pagina ? API del backend ? SQL. La API puede devolver estos mismos campos en JSON para reutilizar las plantillas. Endpoints propuestos: GET /api/productos, GET /api/productos/:codigo, POST /api/productos, PUT /api/productos/:codigo y DELETE /api/productos/:codigo.
-
-Esta preparacion separa datos y presentacion; todavia no implementa API ni conexion SQL. Al incorporar el backend habra que adaptar carga asincrona, estados de carga/error y operaciones administrativas. La confirmacion de pedidos y el descuento de stock deberan ejecutarse juntos en una transaccion del servidor. Las credenciales SQL pertenecen al backend.
+Trabaja en `migracion`, revisa `git diff` y ejecuta las comprobaciones antes de crear un commit. Git guarda los cambios cuando haces `commit`; `push` los envía a GitHub.

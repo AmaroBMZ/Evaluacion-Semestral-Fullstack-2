@@ -36,6 +36,8 @@ small { display: inline-block; margin-top: 5px; }
 .row-pie form { max-width: 340px; }
 /* Accesibilidad: foco visible, enlace de salto y espacio al navegar por anclas. */
 :focus-visible { outline: 3px solid #006b29; outline-offset: 3px; }
+/* El contenedor recibe foco al cambiar de ruta; los controles conservan su borde visible. */
+#contenido:focus { outline: none; }
 [id] { scroll-margin-top: 20px; }
 .saltar { position: absolute; left: 12px; top: -80px; padding: 10px; background: white; z-index: 10; }
 .saltar:focus { top: 10px; }
