@@ -4,6 +4,11 @@ import { cambiarCantidad, crearPedido } from "../logica/operaciones";
 import { dinero, redondear } from "../logica/validaciones";
 import ImagenProducto from "../components/ImagenProducto";
 
+// ==========================================
+// PÁGINA DEL CARRITO DE COMPRAS
+// ==========================================
+// Permite al usuario revisar los productos agregados, modificar cantidades,
+// vaciar el carrito o confirmar el pedido de demostración (exclusivo para Clientes).
 export default function Carrito() {
   const { datos, usuario, carrito, cambiar } = useTienda();
   const total = redondear(

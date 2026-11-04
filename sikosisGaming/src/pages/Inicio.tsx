@@ -3,12 +3,20 @@ import Contenedor from "../components/Contenedor";
 import Tarjeta from "../components/Tarjeta";
 import { useTienda } from "../estado/TiendaContexto";
 
+// ==========================================
+// PÁGINA DE INICIO (HOME)
+// ==========================================
+// Página principal de la tienda. Presenta el banner destacado (Hero),
+// los productos destacados del catálogo y secciones informativas de bienvenida.
 function Inicio() {
   const { datos, agregar } = useTienda();
+
   return (
     <main className="container py-4">
+      {/* Banner promocional principal */}
       <Hero />
-      {/* main también mostraba el catálogo en Inicio; reutilizamos las mismas tarjetas y datos. */}
+
+      {/* Grilla de productos destacados */}
       <section className="mb-4">
         <h2>Productos destacados</h2>
         <p>Explora nuestro catálogo de demostración y arma tu carrito.</p>
@@ -22,6 +30,8 @@ function Inicio() {
           ))}
         </Contenedor>
       </section>
+
+      {/* Sección informativa sobre la tienda */}
       <section className="panel p-4 mb-4">
         <h2>Bienvenido a Sikosis Gaming</h2>
         <p>
@@ -35,6 +45,8 @@ function Inicio() {
           académica.
         </p>
       </section>
+
+      {/* Categorías principales ofrecidas */}
       <section className="panel p-4">
         <h2>¿Qué encontrarás?</h2>
         <div className="row g-3 mt-1">
@@ -62,4 +74,5 @@ function Inicio() {
     </main>
   );
 }
+
 export default Inicio;

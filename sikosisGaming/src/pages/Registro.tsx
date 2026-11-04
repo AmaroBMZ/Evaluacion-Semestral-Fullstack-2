@@ -3,6 +3,11 @@ import FormularioUsuario from "../components/FormularioUsuario";
 import { useTienda } from "../estado/TiendaContexto";
 import { guardarUsuario } from "../logica/operaciones";
 
+// ==========================================
+// PÁGINA DE REGISTRO DE USUARIO
+// ==========================================
+// Permite a nuevos usuarios crear una cuenta de demostración con rol Cliente.
+// Tras completar el formulario, guarda el usuario y permite iniciar sesión.
 export default function Registro() {
   const { cambiar } = useTienda();
   return (

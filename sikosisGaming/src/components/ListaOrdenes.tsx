@@ -1,7 +1,12 @@
 import type { Orden } from "../data/modelos";
 import { dinero, redondear } from "../logica/validaciones";
 
-// Cliente y administración comparten la presentación; cada padre decide qué órdenes puede ver.
+// ==========================================
+// COMPONENTE LISTA DE ÓRDENES
+// ==========================================
+// Componente reutilizable tanto para el perfil del Cliente como para el panel de Gestión.
+// Despliega el listado de pedidos en orden cronológico inverso (los más recientes primero),
+// detallando número de orden, fecha, total, productos comprados y dirección de entrega.
 export default function ListaOrdenes({ ordenes }: { ordenes: Orden[] }) {
   return ordenes.length ? (
     <>

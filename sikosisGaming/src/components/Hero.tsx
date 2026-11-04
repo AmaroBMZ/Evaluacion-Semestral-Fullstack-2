@@ -1,6 +1,10 @@
 import { Link } from "react-router-dom";
 
-// Inicio monta este banner; el enlace abre la ruta del catálogo sin recargar el documento.
+// ==========================================
+// COMPONENTE HERO (BANNER PRINCIPAL)
+// ==========================================
+// Se monta en la página de Inicio como llamada a la acción principal (Call to Action).
+// Permite ir al catálogo de productos sin recargar el navegador.
 export default function Hero() {
   return (
     <section className="panel p-4 mb-4">

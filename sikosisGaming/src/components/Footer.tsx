@@ -1,7 +1,18 @@
 import { Link } from "react-router-dom";
+import { useTienda } from "../estado/TiendaContexto";
+import { obtenerRutasFooter } from "../rutas";
 
-// Los filtros del pie viajan como parámetros de búsqueda y los lee Productos.
+// ==========================================
+// COMPONENTE FOOTER (PIE DE PÁGINA)
+// ==========================================
+// Muestra información general de la tienda y genera sus enlaces de navegación
+// dinámicamente desde el archivo central de rutas (rutas.ts).
 export default function Footer() {
+  const { usuario } = useTienda();
+
+  // Enlaces de navegación calculados dinámicamente según el rol actual del usuario
+  const enlacesFooter = obtenerRutasFooter(usuario?.rol);
+
   return (
     <footer className="mt-5 py-4">
       <div className="container row-pie">
@@ -12,18 +23,23 @@ export default function Footer() {
           </p>
           <small>© 2026 Sikosis Gaming. Proyecto Fullstack II.</small>
         </div>
+
+        {/* Navegación del pie de página */}
         <nav aria-label="Navegación del pie de página">
-          <Link to="/productos">Ver productos</Link>
+          {/* Enlaces principales dinámicos desde la configuración central */}
+          {enlacesFooter.map((item) => (
+            <div key={item.ruta}>
+              <Link to={item.ruta}>{item.nombre}</Link>
+            </div>
+          ))}
+
+          {/* Accesos rápidos a categorías de la tienda */}
           <br />
           <Link to="/productos?categoria=Consolas">Consolas</Link>
           <br />
           <Link to="/productos?categoria=Accesorios">Accesorios</Link>
           <br />
           <Link to="/productos?categoria=Videojuegos">Videojuegos</Link>
-          <br />
-          <Link to="/blog">Leer el blog</Link>
-          <br />
-          <Link to="/carrito">Revisar carrito</Link>
         </nav>
       </div>
     </footer>

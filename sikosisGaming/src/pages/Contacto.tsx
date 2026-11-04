@@ -1,8 +1,14 @@
 import Formulario, { Campo } from "../components/Formulario";
 import { useTienda } from "../estado/TiendaContexto";
 
+// ==========================================
+// PÁGINA CONTACTO
+// ==========================================
+// Permite a los visitantes enviar mensajes o comentarios a través de un formulario controlado.
+// Los mensajes quedan almacenados en el estado de la tienda y pueden ser revisados por el Administrador.
 export default function Contacto() {
   const { cambiar } = useTienda();
+
   return (
     <main className="container py-4">
       <p className="categoria">¿PODEMOS AYUDARTE?</p>
@@ -11,11 +17,14 @@ export default function Contacto() {
         Tu consulta se registra en esta demostración. No se envía un correo
         real.
       </p>
+
       <section className="panel p-4">
         <Formulario
           alEnviar={(formulario, elemento) => {
             const texto = (campo: string) =>
               String(formulario.get(campo) ?? "").trim();
+
+            // Guarda el nuevo mensaje en el estado global
             if (
               cambiar((datos) => {
                 datos.mensajes.push({
@@ -25,8 +34,9 @@ export default function Contacto() {
                   comentario: texto("comentario"),
                 });
               }, "Mensaje guardado. El administrador puede verlo en su panel.")
-            )
-              elemento.reset();
+            ) {
+              elemento.reset(); // Limpia los campos del formulario tras enviar exitosamente
+            }
           }}
         >
           <Campo name="nombre" etiqueta="Nombre" required maxLength={100} />

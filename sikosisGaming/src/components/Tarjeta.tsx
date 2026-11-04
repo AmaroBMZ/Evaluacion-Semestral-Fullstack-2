@@ -3,12 +3,17 @@ import TarjetaCuerpo from "./TarjetaCuerpo";
 import Boton2 from "./Boton2";
 import ImagenProducto from "./ImagenProducto";
 import type { Producto } from "../data/productos";
+
+// ==========================================
+// COMPONENTE TARJETA DE PRODUCTO
+// ==========================================
+// Representa un producto individual dentro de una grilla o listado.
+// Incluye imagen, descripción, precio, enlace al detalle y botón para agregar al carrito.
 interface Props {
   producto: Producto;
   alAgregarCarrito: (producto: Producto) => void;
 }
 
-// Cada tarjeta recibe un producto; el código forma el segmento dinámico de su URL.
 export default function Tarjeta({ producto, alAgregarCarrito }: Props) {
   const { nombre, categoria, precio, stock, imagen, descripcion } = producto;
   return (

@@ -1,9 +1,16 @@
 import { Link } from "react-router-dom";
+
+// ==========================================
+// PÁGINA NOSOTROS
+// ==========================================
+// Muestra la descripción institucional de la tienda y la información de los desarrolladores del proyecto.
 function Nosotros() {
   return (
     <main className="container py-4">
       <p className="categoria">LA TIENDA</p>
       <h1>Nosotros</h1>
+
+      {/* Presentación del proyecto */}
       <section className="panel p-4 mb-4">
         <h2>Conoce Sikosis Gaming</h2>
         <p>
@@ -16,6 +23,8 @@ function Nosotros() {
           revisar sus características y conocer su precio en un mismo lugar.
         </p>
       </section>
+
+      {/* Información del equipo de desarrollo */}
       <section className="panel p-4">
         <h2>Nuestro equipo</h2>
         <p>
@@ -38,4 +47,5 @@ function Nosotros() {
     </main>
   );
 }
+
 export default Nosotros;

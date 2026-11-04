@@ -1,28 +1,34 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useTienda } from "../estado/TiendaContexto";
+import { obtenerRutasNavbar } from "../rutas";
 
-// El navbar navega; App decide qué componente se muestra en cada ruta.
+// ==========================================
+// COMPONENTE NAVBAR
+// ==========================================
+// Genera los enlaces de navegación dinámicamente desde el archivo central de rutas (rutas.ts).
 export default function Navbar() {
   const { usuario, carrito, salir } = useTienda();
   const navegar = useNavigate();
-  const enlaces = [
-    ["Inicio", "/"],
-    ["Productos", "/productos"],
-    ["Nosotros", "/nosotros"],
-    ["Blog", "/blog"],
-    ["Contacto", "/contacto"],
-  ];
+
+  // Enlaces de navegación calculados dinámicamente según el rol actual del usuario
+  const enlaces = obtenerRutasNavbar(usuario?.rol);
+
+  // Define la URL del botón de cuenta según el rol activo
   const cuenta =
     usuario?.rol === "Cliente"
       ? "/cliente"
       : usuario?.rol === "Vendedor"
         ? "/admin/productos"
         : "/admin";
+
+  // Total de unidades de productos en el carrito
   const cantidad = carrito.reduce((suma, item) => suma + item.cantidad, 0);
+
   return (
     <header>
       <nav className="container py-3" aria-label="Navegación principal">
         <div className="barra">
+          {/* Logo y título de la tienda */}
           <Link className="marca" to="/">
             <img
               className="logo"
@@ -33,22 +39,26 @@ export default function Navbar() {
             />{" "}
             Sikosis Gaming
           </Link>
+
+          {/* Lista dinámica de navegación generada con map() */}
           <ul className="nav">
-            {enlaces.map(([nombre, ruta]) => (
-              <li className="nav-item" key={ruta}>
+            {enlaces.map((item) => (
+              <li className="nav-item" key={item.ruta}>
                 {/* NavLink marca la sección activa y agrega aria-current automáticamente. */}
                 <NavLink
-                  to={ruta}
-                  end={ruta === "/"}
+                  to={item.ruta}
+                  end={item.ruta === "/"}
                   className={({ isActive }) =>
                     `nav-link${isActive ? " activo" : ""}`
                   }
                 >
-                  {nombre}
+                  {item.nombre}
                 </NavLink>
               </li>
             ))}
           </ul>
+
+          {/* Acciones de usuario (iniciar sesión / perfil / cerrar sesión) y carrito */}
           <div className="d-flex flex-wrap gap-2 align-items-center">
             {usuario ? (
               <>

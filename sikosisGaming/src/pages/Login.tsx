@@ -3,6 +3,11 @@ import { usuariosDemo } from "../data/usuarios";
 import { useTienda } from "../estado/TiendaContexto";
 import Formulario, { Campo } from "../components/Formulario";
 
+// ==========================================
+// PÁGINA DE INICIO DE SESIÓN (LOGIN)
+// ==========================================
+// Permite ingresar credenciales para autenticar usuarios en la tienda.
+// Tras iniciar sesión exitosamente, redirige según el rol (Cliente a su perfil, Vendedor o Administrador al panel).
 export default function Login() {
   const { ingresar } = useTienda();
   const navegar = useNavigate();

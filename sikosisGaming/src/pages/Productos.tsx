@@ -3,27 +3,39 @@ import Tarjeta from "../components/Tarjeta";
 import Contenedor from "../components/Contenedor";
 import { useTienda } from "../estado/TiendaContexto";
 
+// ==========================================
+// PÁGINA CATÁLOGO DE PRODUCTOS
+// ==========================================
+// Muestra el catálogo completo con soporte para búsqueda por texto y filtros por categoría.
+// Los filtros se sincronizan con la URL mediante search params (useSearchParams).
 export default function Productos() {
   const { datos, agregar } = useTienda();
   const [parametros, setParametros] = useSearchParams();
+
+  // Lista única de categorías disponibles extraídas dinámicamente de los productos
   const categorias = [
     "Todas",
     ...new Set(datos.productos.map((p) => p.categoria)),
   ];
+
   const categoria = parametros.get("categoria") ?? "Todas";
   const busqueda = parametros.get("buscar") ?? "";
-  // La URL conserva filtros al ir al detalle, recargar o usar Atrás/Adelante.
+
+  // Sincroniza los filtros con los parámetros de la URL sin recargar la página
   const filtrar = (campo: string, valor: string) => {
     const nuevos = new URLSearchParams(parametros);
     if (!valor || valor === "Todas") nuevos.delete(campo);
     else nuevos.set(campo, valor);
     setParametros(nuevos, { replace: true });
   };
+
+  // Filtra los productos según la categoría seleccionada y el texto ingresado
   const visibles = datos.productos.filter(
     (p) =>
       (categoria === "Todas" || p.categoria === categoria) &&
       p.nombre.toLowerCase().includes(busqueda.trim().toLowerCase()),
   );
+
   return (
     <main className="container py-4">
       <section className="mb-4">
@@ -31,6 +43,8 @@ export default function Productos() {
         <h1>Productos</h1>
         <p>Consolas, videojuegos y accesorios de demostración.</p>
       </section>
+
+      {/* Panel de filtros y búsqueda */}
       <section
         aria-label="Buscar y filtrar productos"
         className="panel p-4 mb-4"
@@ -61,6 +75,8 @@ export default function Productos() {
           <p role="status">{visibles.length} productos</p>
         </div>
       </section>
+
+      {/* Grilla responsiva de tarjetas de productos */}
       <Contenedor clase="productos-grid">
         {visibles.length ? (
           visibles.map((p) => (

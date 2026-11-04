@@ -5,6 +5,11 @@ import Formulario, { Campo } from "../components/Formulario";
 import ListaOrdenes from "../components/ListaOrdenes";
 import { validarPerfil } from "../logica/validaciones";
 
+// ==========================================
+// PÁGINA PERFIL DEL CLIENTE
+// ==========================================
+// Permite al usuario con rol Cliente revisar su historial de compras,
+// actualizar sus datos personales de despacho y modificar su correo o contraseña.
 export default function Cliente() {
   const { datos, usuario, cambiar, actualizarSeguridad } = useTienda();
   if (!usuario) return null;
