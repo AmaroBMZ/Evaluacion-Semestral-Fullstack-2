@@ -47,7 +47,7 @@ test("rutas, navbar activo, historial y detalle directo sin recargar", async ({
     "Productos",
   );
   await page.getByRole("link", { name: "Ver detalle" }).first().click();
-  await expect(page).toHaveURL(/\/productos\/control$/);
+  await expect(page).toHaveURL(/\/productos\/101$/);
   expect(
     await page.evaluate(() => document.documentElement.dataset.prueba),
   ).toBe("mismo-documento");
@@ -75,7 +75,7 @@ test("carrito persistente, fusión, stock y pedido con copia de entrega", async 
   page,
 }) => {
   page.on("dialog", (dialog) => dialog.accept());
-  await page.goto("/productos/control");
+  await page.goto("/productos/101");
   await page.getByLabel("Cantidad", { exact: true }).fill("2");
   await page.getByRole("button", { name: "Añadir al carrito" }).click();
   await page.reload();
@@ -103,7 +103,7 @@ test("carrito persistente, fusión, stock y pedido con copia de entrega", async 
     JSON.parse(localStorage.getItem("sikosis-datos-v1")!),
   );
   expect(
-    datos.productos.find((p: { codigo: string }) => p.codigo === "control")
+    datos.productos.find((p: { codigo: string }) => p.codigo === "101")
       .stock,
   ).toBe(10);
   expect(datos.ordenes[0].total).toBe(109980);
@@ -230,7 +230,7 @@ test("restricciones por ruta y vendedor de solo lectura", async ({ page }) => {
     "/admin/usuarios",
     "/admin/mensajes",
     "/admin/productos/nuevo",
-    "/admin/productos/control/editar",
+    "/admin/productos/101/editar",
     "/cliente",
   ]) {
     await page.goto(ruta);
@@ -253,7 +253,7 @@ test("almacenamiento corrupto o sin espacio no anuncia éxito ni destruye datos"
   );
   await page.reload();
   await expect(page.getByRole("alert")).toContainText("No se pudieron leer");
-  await page.goto("/productos/control");
+  await page.goto("/productos/101");
   await page.getByRole("button", { name: "Añadir al carrito" }).click();
   expect(
     await page.evaluate(() => localStorage.getItem("sikosis-datos-v1")),
@@ -279,7 +279,7 @@ test("catálogo se actualiza entre pestañas y cabe en pantalla móvil", async (
   await page.goto("/productos");
   const admin = await context.newPage();
   await ingresar(admin, "admin@duoc.cl", "Admin123");
-  await admin.goto("/admin/productos/control/editar");
+  await admin.goto("/admin/productos/101/editar");
   await admin.getByLabel("Nombre", { exact: true }).fill("Control actualizado");
   await admin.getByRole("button", { name: "Guardar producto" }).click();
   await expect(

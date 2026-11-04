@@ -148,7 +148,7 @@ export default function FormularioUsuario({ inicial, modo, alGuardar }: Props) {
             name="region"
             etiqueta="Región"
             value={region}
-            opciones={Object.keys(regiones)}
+            opciones={regiones.map((r) => r.nombre)}
             required
             onChange={(e) => {
               setRegion(e.target.value);
@@ -161,7 +161,9 @@ export default function FormularioUsuario({ inicial, modo, alGuardar }: Props) {
             name="comuna"
             etiqueta="Comuna"
             value={comuna}
-            opciones={region ? regiones[region] ?? [] : []}
+            opciones={
+              regiones.find((r) => r.nombre === region)?.comunas ?? []
+            }
             required
             onChange={(e) => setComuna(e.target.value)}
           />

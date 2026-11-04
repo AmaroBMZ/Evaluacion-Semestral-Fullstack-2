@@ -6,21 +6,21 @@
 // que deben cumplir los objetos de nuestra aplicación. Esto previene errores
 // al acceder a propiedades inexistentes o de tipo incorrecto.
 export interface Producto {
-  codigo: string;       // Identificador único (ej: "control", "consola")
-  nombre: string;       // Nombre legible para mostrar en la tarjeta
-  categoria: string;    // Categoría para aplicar filtros (ej: "Accesorios", "Consolas")
-  precio: number;       // Precio numérico para permitir cálculos y formatos
-  stock: number;        // Unidades disponibles en inventario
+  codigo: string;          // Identificador o código numérico único (ej: "101", "102")
+  nombre: string;          // Nombre legible para mostrar en la tarjeta
+  categoria: string;       // Categoría para aplicar filtros (ej: "Accesorios", "Consolas")
+  precio: number;          // Precio numérico para permitir cálculos y formatos
+  stock: number;           // Unidades disponibles en inventario
   critico?: number | null; // Umbral opcional de stock crítico (? indica que es opcional)
-  imagen: string;       // Ruta a la imagen (en public/imagenes/)
-  descripcion: string;  // Descripción detallada del producto
+  imagen: string;          // Ruta a la imagen (en public/imagenes/)
+  descripcion: string;     // Descripción detallada del producto
 }
 
-// Arreglo inicial de productos que simula una base de datos o respuesta de una API.
-// Este arreglo servirá como estado inicial en React mediante useState.
+// Arreglo inicial de productos con códigos numéricos que simula una base de datos o API.
+// Este arreglo servirá como estado inicial en React mediante TiendaProveedor.
 export const productosIniciales: Producto[] = [
   {
-    codigo: "control",
+    codigo: "101",
     nombre: "Control inalámbrico",
     categoria: "Accesorios",
     precio: 54990,
@@ -30,7 +30,7 @@ export const productosIniciales: Producto[] = [
     descripcion: "Control de demostración con botones, palancas y conexión inalámbrica para tus partidas."
   },
   {
-    codigo: "consola",
+    codigo: "102",
     nombre: "Consola clásica",
     categoria: "Consolas",
     precio: 129990,
@@ -40,7 +40,7 @@ export const productosIniciales: Producto[] = [
     descripcion: "Consola de demostración para disfrutar videojuegos en casa. Incluye un control de referencia."
   },
   {
-    codigo: "audifonos",
+    codigo: "103",
     nombre: "Audífonos",
     categoria: "Accesorios",
     precio: 44990,
@@ -50,7 +50,7 @@ export const productosIniciales: Producto[] = [
     descripcion: "Audífonos de demostración para escuchar el sonido de tus videojuegos con comodidad."
   },
   {
-    codigo: "teclado",
+    codigo: "104",
     nombre: "Teclado compacto",
     categoria: "Accesorios",
     precio: 64990,
@@ -60,7 +60,7 @@ export const productosIniciales: Producto[] = [
     descripcion: "Teclado de demostración con formato compacto para aprovechar mejor el escritorio."
   },
   {
-    codigo: "mouse",
+    codigo: "105",
     nombre: "Mouse de escritorio",
     categoria: "Accesorios",
     precio: 29990,
@@ -70,7 +70,7 @@ export const productosIniciales: Producto[] = [
     descripcion: "Mouse de demostración para navegar y jugar en el computador."
   },
   {
-    codigo: "portatil",
+    codigo: "106",
     nombre: "Consola portátil",
     categoria: "Consolas",
     precio: 299990,
@@ -80,7 +80,7 @@ export const productosIniciales: Producto[] = [
     descripcion: "Consola de demostración con pantalla y controles integrados para jugar donde prefieras."
   },
   {
-    codigo: "juegos",
+    codigo: "107",
     nombre: "Selección de videojuegos",
     categoria: "Videojuegos",
     precio: 39990,
@@ -90,7 +90,7 @@ export const productosIniciales: Producto[] = [
     descripcion: "Selección de videojuegos de demostración. Los productos, imágenes y precios de esta tienda son ejemplos académicos."
   },
   {
-    codigo: "setup",
+    codigo: "108",
     nombre: "Monitor para jugar",
     categoria: "Accesorios",
     precio: 189990,
