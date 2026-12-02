@@ -1,5 +1,6 @@
 import Formulario, { Campo } from "../components/Formulario";
 import { useTienda } from "../estado/TiendaContexto";
+import { guardarMensajeDB } from "../logica/apiTienda";
 
 // ==========================================
 // PÁGINA CONTACTO
@@ -7,7 +8,7 @@ import { useTienda } from "../estado/TiendaContexto";
 // Permite a los visitantes enviar mensajes o comentarios a través de un formulario controlado.
 // Los mensajes quedan almacenados en el estado de la tienda y pueden ser revisados por el Administrador.
 export default function Contacto() {
-  const { cambiar } = useTienda();
+  const { cambiar, avisar } = useTienda();
 
   return (
     <main className="container py-4">
@@ -20,23 +21,24 @@ export default function Contacto() {
 
       <section className="panel p-4">
         <Formulario
-          alEnviar={(formulario, elemento) => {
+          alEnviar={async (formulario, elemento) => {
             const texto = (campo: string) =>
               String(formulario.get(campo) ?? "").trim();
 
-            // Guarda el nuevo mensaje en el estado global
+            const mensaje = { nombre: texto("nombre"), correo: texto("correo"), comentario: texto("comentario") };
+            try {
+              await guardarMensajeDB(mensaje);
             if (
               cambiar((datos) => {
                 datos.mensajes.push({
                   fecha: new Date().toISOString(),
-                  nombre: texto("nombre"),
-                  correo: texto("correo"),
-                  comentario: texto("comentario"),
+                  ...mensaje,
                 });
-              }, "Mensaje guardado. El administrador puede verlo en su panel.")
+              }, "Mensaje guardado en PostgreSQL.")
             ) {
               elemento.reset(); // Limpia los campos del formulario tras enviar exitosamente
             }
+            } catch (error) { avisar(error instanceof Error ? error.message : "No se pudo guardar el mensaje.", true); }
           }}
         >
           <Campo name="nombre" etiqueta="Nombre" required maxLength={100} />
@@ -45,6 +47,7 @@ export default function Contacto() {
             etiqueta="Correo electrónico (opcional)"
             type="email"
             maxLength={100}
+            required
           />
           <Campo
             name="comentario"

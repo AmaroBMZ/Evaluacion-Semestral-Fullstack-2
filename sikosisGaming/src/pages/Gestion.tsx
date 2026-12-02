@@ -10,6 +10,8 @@ import Formulario, { Campo } from "../components/Formulario";
 import FormularioUsuario from "../components/FormularioUsuario";
 import ListaOrdenes from "../components/ListaOrdenes";
 import type { Producto } from "../data/productos";
+import { eliminarProductoDB, guardarProductoDB } from "../logica/apiTienda";
+import { guardarUsuarioBackend } from "../logica/apiUsuarios";
 
 // App importa estas vistas y las monta dentro del Outlet del panel Admin.
 export function ResumenAdmin() {
@@ -98,11 +100,9 @@ export function ProductosAdmin() {
                               `¿Eliminar ${p.nombre}? Se retirará de los carritos; las órdenes se conservarán.`,
                             )
                           )
-                            cambiar(
-                              (actuales, actor) =>
-                                eliminarProducto(actuales, actor, p.codigo),
-                              "Producto eliminado.",
-                            );
+                            void eliminarProductoDB(p.codigo).then(() => {
+                              cambiar((actuales, actor) => eliminarProducto(actuales, actor, p.codigo), "Producto eliminado de PostgreSQL.");
+                            }).catch((error) => window.alert(error instanceof Error ? error.message : "No se pudo eliminar el producto."));
                         }}
                       >
                         Eliminar
@@ -121,7 +121,7 @@ export function ProductosAdmin() {
 
 export function EditarProducto() {
   const { codigo } = useParams();
-  const { datos, cambiar } = useTienda();
+  const { datos, cambiar, avisar } = useTienda();
   const navegar = useNavigate();
   const producto = datos.productos.find((p) => p.codigo === codigo);
   if (codigo && !producto)
@@ -142,7 +142,7 @@ export function EditarProducto() {
             ? { imagen: "Usa imagenes/archivo.jpg o una URL HTTPS." }
             : {};
         }}
-        alEnviar={(formulario) => {
+        alEnviar={async (formulario) => {
           const texto = (campo: string) =>
             String(formulario.get(campo) ?? "").trim();
           const nuevo: Producto = {
@@ -158,14 +158,10 @@ export function EditarProducto() {
                 : Number(formulario.get("critico")),
             imagen: texto("imagen") || "/imagenes/SG_logo.png",
           };
-          if (
-            cambiar(
-              (actuales, actor) =>
-                guardarProducto(actuales, actor, nuevo, codigo),
-              "Producto guardado.",
-            )
-          )
-            navegar("/admin/productos");
+          try {
+            const persistido = await guardarProductoDB(nuevo, codigo);
+            if (cambiar((actuales, actor) => guardarProducto(actuales, actor, persistido, codigo), "Producto guardado en PostgreSQL.")) navegar("/admin/productos");
+          } catch (error) { avisar(error instanceof Error ? error.message : "No se pudo guardar el producto.", true); }
         }}
       >
         <Campo
@@ -337,7 +333,7 @@ export function VerUsuario() {
 
 export function EditarUsuario() {
   const { correo } = useParams();
-  const { datos, cambiar } = useTienda();
+  const { datos, cambiar, avisar } = useTienda();
   const navegar = useNavigate();
   const usuario = datos.usuarios.find((u) => u.correo === correo);
   if (correo && !usuario)
@@ -354,14 +350,19 @@ export function EditarUsuario() {
         key={correo ?? "nuevo"}
         inicial={usuario}
         modo="admin"
-        alGuardar={(nuevo, repetir) => {
-          const guardado = cambiar(
-            (actuales, actor) =>
-              guardarUsuario(actuales, actor, nuevo, repetir, correo),
-            "Usuario guardado.",
-          );
-          if (guardado) navegar("/admin/usuarios");
-          return guardado;
+        alGuardar={async (nuevo, repetir) => {
+          try {
+            await guardarUsuarioBackend(nuevo);
+            const guardado = cambiar(
+              (actuales, actor) => guardarUsuario(actuales, actor, nuevo, repetir, correo),
+              "Usuario guardado en PostgreSQL.",
+            );
+            if (guardado) navegar("/admin/usuarios");
+            return guardado;
+          } catch (error) {
+            avisar(error instanceof Error ? error.message : "No se pudo guardar el usuario.", true);
+            return false;
+          }
         }}
       />
     </>

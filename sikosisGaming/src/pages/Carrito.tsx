@@ -3,6 +3,7 @@ import { useTienda } from "../estado/TiendaContexto";
 import { cambiarCantidad, crearPedido } from "../logica/operaciones";
 import { dinero, redondear } from "../logica/validaciones";
 import ImagenProducto from "../components/ImagenProducto";
+import { actualizarStockDB, guardarPedidoDB } from "../logica/apiTienda";
 
 // ==========================================
 // PÁGINA DEL CARRITO DE COMPRAS
@@ -10,7 +11,7 @@ import ImagenProducto from "../components/ImagenProducto";
 // Permite al usuario revisar los productos agregados, modificar cantidades,
 // vaciar el carrito o confirmar el pedido de demostración (exclusivo para Clientes).
 export default function Carrito() {
-  const { datos, usuario, carrito, cambiar } = useTienda();
+  const { datos, usuario, carrito, cambiar, avisar } = useTienda();
   const total = redondear(
     carrito.reduce(
       (suma, item) =>
@@ -122,7 +123,7 @@ export default function Carrito() {
             })}
             <button
               className="btn btn-outline-danger mt-3"
-              onClick={() => {
+              onClick={async () => {
                 if (window.confirm("¿Quitar todos los productos del carrito?"))
                   cambiar((actuales, actor) => {
                     actuales.carritos[actor?.correo ?? "visitante"] = [];
@@ -153,16 +154,37 @@ export default function Carrito() {
             <button
               className="btn boton-verde mt-3"
               disabled={!valido || usuario?.rol !== "Cliente"}
-              onClick={() => {
+              onClick={async () => {
                 // Se vuelve a leer el almacenamiento dentro de cambiar antes de descontar stock.
                 if (
                   window.confirm(
                     "¿Confirmar este pedido de demostración? Se descontará stock, sin cobros ni despachos.",
                   )
                 )
-                  cambiar((actuales, actor) => {
-                    crearPedido(actuales, actor);
-                  }, "Pedido registrado. Puedes verlo en Mi perfil y compras. No se realizó ningún cobro.");
+                  try {
+                    if (!usuario) throw new Error("Inicia sesión como Cliente.");
+                    const simulacion = structuredClone(datos);
+                    const pedido = crearPedido(simulacion, usuario);
+                    const afectados = pedido.items.map((item) => ({
+                      original: datos.productos.find((p) => p.codigo === item.codigo)!,
+                      nuevoStock: simulacion.productos.find((p) => p.codigo === item.codigo)!.stock,
+                    }));
+                    const actualizados: typeof afectados = [];
+                    try {
+                      for (const cambio of afectados) {
+                        await actualizarStockDB(cambio.original, cambio.nuevoStock);
+                        actualizados.push(cambio);
+                      }
+                    const seguimiento = await guardarPedidoDB(pedido);
+                    cambiar((actuales, actor) => {
+                      crearPedido(actuales, actor);
+                      actuales.ordenes.at(-1)!.numero = seguimiento;
+                    }, "Pedido guardado en PostgreSQL. No se realizó ningún cobro.");
+                    } catch (error) {
+                      await Promise.allSettled(actualizados.map((cambio) => actualizarStockDB(cambio.original, cambio.original.stock)));
+                      throw error;
+                    }
+                  } catch (error) { avisar(error instanceof Error ? error.message : "No se pudo guardar el pedido.", true); }
               }}
             >
               Confirmar pedido de prueba

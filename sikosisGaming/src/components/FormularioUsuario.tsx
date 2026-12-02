@@ -28,7 +28,7 @@ const usuarioVacio: UsuarioDemo = {
 interface Props {
   inicial?: UsuarioDemo;
   modo: "registro" | "admin" | "perfil";
-  alGuardar: (usuario: UsuarioDemo, repetir: string) => boolean;
+  alGuardar: (usuario: UsuarioDemo, repetir: string) => boolean | Promise<boolean>;
 }
 // Registro, administración y perfil comparten campos y reglas, evitando versiones distintas.
 export default function FormularioUsuario({ inicial, modo, alGuardar }: Props) {
@@ -66,8 +66,8 @@ export default function FormularioUsuario({ inicial, modo, alGuardar }: Props) {
               Boolean(inicial),
             )
       }
-      alEnviar={(datos) => {
-        if (alGuardar(leer(datos), String(datos.get("repetir") ?? ""))) {
+      alEnviar={async (datos) => {
+        if (await alGuardar(leer(datos), String(datos.get("repetir") ?? ""))) {
           if (!inicial) {
             setRegion("");
             setComuna("");

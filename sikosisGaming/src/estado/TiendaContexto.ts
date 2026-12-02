@@ -14,7 +14,7 @@ export interface EstadoTienda {
   error: boolean;
   cambiar: CambiarDatos;
   avisar: (texto: string, error?: boolean) => void;
-  ingresar: (correo: string, clave: string) => UsuarioDemo | null;
+  ingresar: (correo: string, clave: string) => Promise<UsuarioDemo | null>;
   salir: () => boolean;
   agregar: (codigo: string, cantidad?: number) => void;
   actualizarSeguridad: (

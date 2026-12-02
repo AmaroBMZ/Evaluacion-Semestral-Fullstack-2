@@ -13,7 +13,7 @@ type Errores = Record<string, string>;
 const ContextoErrores = createContext<Errores>({});
 interface Props {
   children: ReactNode;
-  alEnviar: (datos: FormData, formulario: HTMLFormElement) => void;
+  alEnviar: (datos: FormData, formulario: HTMLFormElement) => void | Promise<void>;
   validar?: (datos: FormData) => Errores;
 }
 

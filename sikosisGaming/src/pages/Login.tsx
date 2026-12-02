@@ -16,8 +16,8 @@ export default function Login() {
       <h1>Iniciar sesión</h1>
       <section className="panel p-4">
         <Formulario
-          alEnviar={(datos) => {
-            const usuario = ingresar(
+          alEnviar={async (datos) => {
+            const usuario = await ingresar(
               String(datos.get("correo")),
               String(datos.get("clave")),
             );
@@ -63,8 +63,7 @@ export default function Login() {
           ))}
         </ul>
         <p className="small">
-          Son cuentas locales. Si modificas sus datos, utiliza las credenciales
-          actualizadas.
+          Las credenciales se verifican en PostgreSQL. Las contraseñas se guardan como hashes.
         </p>
       </section>
       <p>

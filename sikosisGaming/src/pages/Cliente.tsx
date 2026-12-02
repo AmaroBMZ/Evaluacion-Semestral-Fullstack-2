@@ -4,6 +4,7 @@ import FormularioUsuario from "../components/FormularioUsuario";
 import Formulario, { Campo } from "../components/Formulario";
 import ListaOrdenes from "../components/ListaOrdenes";
 import { validarPerfil } from "../logica/validaciones";
+import { guardarUsuarioBackend } from "../logica/apiUsuarios";
 
 // ==========================================
 // PÁGINA PERFIL DEL CLIENTE
@@ -11,7 +12,7 @@ import { validarPerfil } from "../logica/validaciones";
 // Permite al usuario con rol Cliente revisar su historial de compras,
 // actualizar sus datos personales de despacho y modificar su correo o contraseña.
 export default function Cliente() {
-  const { datos, usuario, cambiar, actualizarSeguridad } = useTienda();
+  const { datos, usuario, cambiar, avisar, actualizarSeguridad } = useTienda();
   if (!usuario) return null;
   return (
     <main className="container py-4">
@@ -39,8 +40,10 @@ export default function Cliente() {
           key={usuario.correo}
           inicial={usuario}
           modo="perfil"
-          alGuardar={(nuevo) =>
-            cambiar((actuales, actor) => {
+          alGuardar={async (nuevo) => {
+            try {
+              await guardarUsuarioBackend(nuevo);
+              return cambiar((actuales, actor) => {
               if (actor?.rol !== "Cliente")
                 throw new Error("Inicia sesión como Cliente.");
               const errores = validarPerfil(nuevo);
@@ -70,8 +73,12 @@ export default function Cliente() {
                     }
                   : u,
               );
-            }, "Tus datos fueron guardados para las próximas compras.")
-          }
+              }, "Tus datos fueron guardados en PostgreSQL para las próximas compras.");
+            } catch (error) {
+              avisar(error instanceof Error ? error.message : "No se pudieron guardar tus datos.", true);
+              return false;
+            }
+          }}
         />
       </section>
       <section id="seguridad-cuenta" className="panel p-4">

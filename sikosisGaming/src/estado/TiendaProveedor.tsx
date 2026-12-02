@@ -10,6 +10,9 @@ import {
 import { cambiarCantidad, combinarCarritos } from "../logica/operaciones";
 import { claveValida, correoValido } from "../logica/validaciones";
 import type { DatosTienda } from "../data/modelos";
+import type { UsuarioDemo } from "../data/usuarios";
+import { listarProductosDB } from "../logica/apiTienda";
+import { autenticarUsuarioDB } from "../logica/apiUsuarios";
 
 const mensajeError = (error: unknown) =>
   error instanceof Error ? error.message : "No se pudo completar el cambio.";
@@ -44,12 +47,22 @@ export default function TiendaProveedor({ children }: { children: ReactNode }) {
     setEstado((anterior) => ({ ...anterior, aviso, error }));
 
   useEffect(() => {
+    let vigente = true;
     const sincronizar = (evento: StorageEvent) => {
       if (evento.key === CLAVE_DATOS || evento.key === null)
         setEstado(cargar());
     };
     window.addEventListener("storage", sincronizar);
-    return () => window.removeEventListener("storage", sincronizar);
+    void listarProductosDB().then((productos) => {
+      if (!vigente) return;
+      const datos = leerDatos();
+      datos.productos = productos;
+      guardarDatos(datos);
+      setEstado((s) => ({ ...s, datos, aviso: "Catálogo cargado desde PostgreSQL.", error: false }));
+    }).catch(() => {
+      if (vigente) avisar("No se pudo actualizar el catálogo desde PostgreSQL; se muestran los datos locales.", true);
+    });
+    return () => { vigente = false; window.removeEventListener("storage", sincronizar); };
   }, []);
 
   const cambiar: CambiarDatos = (cambio, mensaje) => {
@@ -83,19 +96,20 @@ export default function TiendaProveedor({ children }: { children: ReactNode }) {
     setEstado({ datos, correo, aviso: "Sesión actualizada.", error: false });
   }
 
-  function ingresar(correo: string, clave: string) {
+  async function ingresar(correo: string, clave: string) {
     try {
       const datos = leerDatos();
-      const cuenta = datos.usuarios.find(
+      const cuentaLocal = datos.usuarios.find(
         (u) =>
           u.correo === correo.trim().toLowerCase() &&
           u.clave === clave &&
           u.activo,
       );
-      if (!cuenta)
-        throw new Error(
-          "Correo o contraseña incorrectos, o cuenta desactivada.",
-        );
+      if (!cuentaLocal) throw new Error("Correo o contraseña incorrectos, o cuenta desactivada.");
+      const cuentaDB = await autenticarUsuarioDB(cuentaLocal.correo, clave);
+      const rol: UsuarioDemo["rol"] = cuentaDB.tipo === "ADMINISTRADOR" ? "Administrador" : cuentaDB.tipo === "VENDEDOR" ? "Vendedor" : "Cliente";
+      const cuenta = { ...cuentaLocal, nombre: cuentaDB.nombre.split(" ")[0] || cuentaDB.nombre, apellidos: cuentaDB.nombre.split(" ").slice(1).join(" "), telefono: cuentaDB.telefono ?? "", direccion: cuentaDB.direccion ?? cuentaLocal.direccion, rol };
+      datos.usuarios = datos.usuarios.map((u) => u.correo === cuenta.correo ? cuenta : u);
       if (cuenta.rol === "Cliente") combinarCarritos(datos, cuenta.correo);
       guardarConSesion(datos, cuenta.correo);
       return cuenta;
