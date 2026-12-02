@@ -22,7 +22,7 @@ export interface EstadoTienda {
     actual: string,
     nueva: string,
     repetir: string,
-  ) => boolean;
+  ) => Promise<boolean>;
 }
 export const TiendaContexto = createContext<EstadoTienda | null>(null);
 export function useTienda() {

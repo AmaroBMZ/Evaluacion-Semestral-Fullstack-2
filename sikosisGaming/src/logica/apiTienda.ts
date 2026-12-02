@@ -1,5 +1,6 @@
 import type { Producto } from "../data/productos";
 import type { Orden } from "../data/modelos";
+import { cabecerasApi } from "./apiAuth";
 
 async function enviar(url: string, init: RequestInit = {}) {
   const respuesta = await fetch(url, init);
@@ -10,9 +11,9 @@ async function enviar(url: string, init: RequestInit = {}) {
   return respuesta.status === 204 || init.method === "DELETE" ? null : respuesta.json();
 }
 
-const json = (method: string, body?: unknown): RequestInit => ({
+const json = (method: string, body?: unknown, requiereToken = false): RequestInit => ({
   method,
-  headers: { "Content-Type": "application/json" },
+  headers: cabecerasApi(requiereToken),
   ...(body === undefined ? {} : { body: JSON.stringify(body) }),
 });
 
@@ -23,11 +24,11 @@ export async function listarProductosDB(): Promise<Producto[]> {
 
 export async function guardarProductoDB(p: Producto, codigo?: string): Promise<Producto> {
   const cuerpo = { nombre: p.nombre, categoria: p.categoria, descripcion: p.descripcion, precio: p.precio, stock: p.stock, urlImagen: p.imagen, altImagen: p.nombre };
-  const row = await enviar(codigo ? `http://localhost:4040/api/productos/${encodeURIComponent(codigo)}` : "http://localhost:4040/api/productos", json(codigo ? "PUT" : "POST", cuerpo));
+  const row = await enviar(codigo ? `http://localhost:4040/api/productos/${encodeURIComponent(codigo)}` : "http://localhost:4040/api/productos", json(codigo ? "PUT" : "POST", cuerpo, true));
   return { codigo: String(row.id), nombre: row.nombre, categoria: row.categoria, precio: Number(row.precio), stock: Number(row.stock), critico: p.critico, imagen: row.urlImagen?.trim() || "/imagenes/SG_logo.png", descripcion: row.descripcion ?? "" };
 }
 
-export const eliminarProductoDB = (codigo: string) => enviar(`http://localhost:4040/api/productos/${encodeURIComponent(codigo)}`, { method: "DELETE" });
+export const eliminarProductoDB = (codigo: string) => enviar(`http://localhost:4040/api/productos/${encodeURIComponent(codigo)}`, { method: "DELETE", headers: cabecerasApi(true, false) });
 
 export async function actualizarStockDB(producto: Producto, stock: number): Promise<void> {
   await guardarProductoDB({ ...producto, stock }, producto.codigo);
@@ -44,6 +45,6 @@ export async function guardarPedidoDB(o: Orden): Promise<string> {
     direccionEnvio: [o.entrega?.direccion, o.entrega?.comuna, o.entrega?.region].filter(Boolean).join(", "),
     detallePedido: o.items.map((i) => `${i.nombre} x${i.cantidad} ($${i.precio})`).join("; "),
     total: o.total,
-  }));
+  }, true));
   return row.codigoSeguimiento;
 }

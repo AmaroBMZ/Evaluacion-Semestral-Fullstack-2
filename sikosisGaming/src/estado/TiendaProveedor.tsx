@@ -12,7 +12,8 @@ import { claveValida, correoValido } from "../logica/validaciones";
 import type { DatosTienda } from "../data/modelos";
 import type { UsuarioDemo } from "../data/usuarios";
 import { listarProductosDB } from "../logica/apiTienda";
-import { autenticarUsuarioDB } from "../logica/apiUsuarios";
+import { autenticarUsuarioDB, guardarCredencialesBackend } from "../logica/apiUsuarios";
+import { borrarJwt } from "../logica/apiAuth";
 
 const mensajeError = (error: unknown) =>
   error instanceof Error ? error.message : "No se pudo completar el cambio.";
@@ -99,16 +100,15 @@ export default function TiendaProveedor({ children }: { children: ReactNode }) {
   async function ingresar(correo: string, clave: string) {
     try {
       const datos = leerDatos();
+      const cuentaDB = await autenticarUsuarioDB(correo, clave);
       const cuentaLocal = datos.usuarios.find(
-        (u) =>
-          u.correo === correo.trim().toLowerCase() &&
-          u.clave === clave &&
-          u.activo,
+        (u) => u.correo.toLowerCase() === cuentaDB.correo.toLowerCase(),
       );
-      if (!cuentaLocal) throw new Error("Correo o contraseña incorrectos, o cuenta desactivada.");
-      const cuentaDB = await autenticarUsuarioDB(cuentaLocal.correo, clave);
+      if (!cuentaLocal) throw new Error("La cuenta no está disponible en el perfil local de esta tienda.");
+      if (!cuentaLocal.activo) throw new Error("La cuenta está desactivada.");
       const rol: UsuarioDemo["rol"] = cuentaDB.tipo === "ADMINISTRADOR" ? "Administrador" : cuentaDB.tipo === "VENDEDOR" ? "Vendedor" : "Cliente";
       const cuenta = { ...cuentaLocal, nombre: cuentaDB.nombre.split(" ")[0] || cuentaDB.nombre, apellidos: cuentaDB.nombre.split(" ").slice(1).join(" "), telefono: cuentaDB.telefono ?? "", direccion: cuentaDB.direccion ?? cuentaLocal.direccion, rol };
+      cuenta.clave = clave;
       datos.usuarios = datos.usuarios.map((u) => u.correo === cuenta.correo ? cuenta : u);
       if (cuenta.rol === "Cliente") combinarCarritos(datos, cuenta.correo);
       guardarConSesion(datos, cuenta.correo);
@@ -121,6 +121,7 @@ export default function TiendaProveedor({ children }: { children: ReactNode }) {
 
   function salir() {
     try {
+      borrarJwt();
       sessionStorage.removeItem(CLAVE_SESION);
       setEstado((anterior) => ({
         ...anterior,
@@ -146,12 +147,12 @@ export default function TiendaProveedor({ children }: { children: ReactNode }) {
     }, "Producto añadido al carrito.");
   }
 
-  function actualizarSeguridad(
+  async function actualizarSeguridad(
     correo: string,
     actual: string,
     nueva: string,
     repetir: string,
-  ) {
+  ): Promise<boolean> {
     try {
       const datos = leerDatos();
       const anterior = sessionStorage.getItem(CLAVE_SESION);
@@ -163,8 +164,6 @@ export default function TiendaProveedor({ children }: { children: ReactNode }) {
       correo = correo.trim().toLowerCase();
       if (!correoValido(correo))
         throw new Error("Usa un correo válido de los dominios permitidos.");
-      if (actual !== cuenta.clave)
-        throw new Error("La contraseña actual no es correcta.");
       if (nueva && !claveValida(nueva))
         throw new Error(
           "La nueva contraseña debe tener entre 4 y 10 caracteres.",
@@ -173,6 +172,7 @@ export default function TiendaProveedor({ children }: { children: ReactNode }) {
         throw new Error("Las nuevas contraseñas deben coincidir.");
       if (datos.usuarios.some((u) => u !== cuenta && u.correo === correo))
         throw new Error("Ese correo pertenece a otra cuenta.");
+      await guardarCredencialesBackend(correo, actual, nueva);
       if (correo !== cuenta.correo) {
         // Migramos las referencias para conservar carrito e historial al cambiar el correo.
         datos.carritos[correo] = datos.carritos[cuenta.correo] ?? [];
@@ -184,7 +184,7 @@ export default function TiendaProveedor({ children }: { children: ReactNode }) {
       }
       if (nueva) cuenta.clave = nueva;
       guardarConSesion(datos, correo);
-      avisar("Cuenta actualizada. Usa tus nuevos datos en el próximo ingreso.");
+      avisar("Correo y contraseña actualizados en PostgreSQL.");
       return true;
     } catch (error) {
       avisar(mensajeError(error), true);

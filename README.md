@@ -107,8 +107,9 @@ La comparación por función y la explicación del flujo están en [docs/MIGRACI
 
 `TiendaProveedor` expone los datos mediante `useTienda()`. Las reglas de negocio están en `src/logica/operaciones.ts`; las validaciones, en `validaciones.ts`; la lectura/escritura, en `almacenamiento.ts`.
 
-- `localStorage`: clave **`sikosis-datos-v1`** con productos, usuarios, carritos, órdenes y mensajes.
-- `sessionStorage`: clave **`sikosis-sesion-v1`** con el correo de la cuenta activa en esa pestaña.
+- `localStorage`: clave **`sikosis-datos-v1`** con caché y estado local de productos, usuarios, carritos, órdenes y mensajes.
+- `sessionStorage`: clave **`sikosis-sesion-v1`** con el correo activo y **`sikosis-jwt-v1`** con el token temporal de PostgreSQL. El token expira según `expiresIn` y se elimina al cerrar sesión.
+- El login se valida contra PostgreSQL. Las peticiones protegidas de productos, usuarios y pedidos envían `Authorization: Bearer <token>`; catálogo, registro y contacto siguen siendo públicos.
 - Se conserva el formato de `main`, incluidas imágenes `imagenes/...`, que React normaliza a `/imagenes/...`. Los datos previos solo son visibles si se usa el mismo navegador y origen (protocolo, host y puerto); cambiar desde Live Server a Vite no transfiere los datos automáticamente.
 - Cada cambio vuelve a leer los datos, valida y guarda antes de actualizar la interfaz. Los errores de lectura/escritura se muestran sin sobrescribir un JSON corrupto con ejemplos ni anunciar éxito.
 - El evento `storage` actualiza las otras pestañas del mismo origen. Esto no sustituye una transacción de servidor si dos pestañas escriben exactamente a la vez.
@@ -117,7 +118,7 @@ La comparación por función y la explicación del flujo están en [docs/MIGRACI
 - El código de producto y el correo de usuario no cambian desde administración. En edición de usuario, ambas contraseñas vacías conservan la actual.
 - El registro público siempre crea un Cliente activo. Correo opcional en contacto; si se escribe, se valida. Textos obligatorios de solo espacios no se aceptan.
 
-Es una simulación de frontend, sin API, SQL, pagos ni despacho. Las credenciales de prueba están visibles en el código/almacenamiento; los permisos del navegador no proporcionan autenticación de producción. La futura API deberá comprobar identidad/permisos y confirmar pedidos con una transacción de stock en el servidor.
+Esta entrega académica ya conecta el frontend con las APIs PostgreSQL locales. Las cuentas demo y las credenciales de prueba son públicas y no deben reutilizarse; `sessionStorage` evita conservar el token después de cerrar la pestaña, pero no reemplaza una cookie `HttpOnly` ni una sesión de producción. El backend debe seguir siendo quien valide identidad y permisos.
 
 Para reiniciar voluntariamente la demostración, elimina **solo** estas dos claves desde las herramientas del navegador y recarga. Se perderán los datos locales creados en ese origen. No hace falta reiniciar para aplicar cambios de código; las semillas no reemplazan datos guardados.
 
