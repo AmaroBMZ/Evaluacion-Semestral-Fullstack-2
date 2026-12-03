@@ -101,9 +101,6 @@ export function crearPedido(
     estado: "Demostración confirmada",
     entrega: { nombre, apellidos, telefono, direccion, region, comuna },
   };
-  for (const item of items)
-    datos.productos.find((p) => p.codigo === item.codigo)!.stock -=
-      item.cantidad;
   datos.ordenes.push(orden);
   datos.carritos[usuario.correo] = [];
   return orden;
@@ -123,12 +120,8 @@ export function guardarProducto(
     throw new Error("El producto fue eliminado.");
   if (codigoAnterior && producto.codigo !== codigoAnterior)
     throw new Error("El código del producto no puede cambiar.");
-  if (!producto.codigo) {
-    let n = 1;
-    while (datos.productos.some((p) => p.codigo.toLowerCase() === `prod-${n}`))
-      n++;
-    producto.codigo = `PROD-${n}`;
-  }
+  if (!producto.codigo.trim())
+    throw new Error("El código del producto es obligatorio.");
   if (
     datos.productos.some(
       (p) =>

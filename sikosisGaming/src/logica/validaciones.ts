@@ -20,11 +20,9 @@ export function runValido(run: string) {
 
 export const correoValido = (correo: string) =>
   correo.length <= 100 &&
-  /^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@(duoc\.cl|profesor\.duoc\.cl|gmail\.com)$/i.test(
-    correo,
-  );
+  /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i.test(correo);
 export const claveValida = (clave: string) =>
-  clave.trim().length >= 4 && clave.length <= 10;
+  clave.length >= 12 && new TextEncoder().encode(clave).length <= 72;
 export const dinero = (numero: number) =>
   "$" + numero.toLocaleString("es-CL", { maximumFractionDigits: 2 });
 export const redondear = (numero: number) => Math.round(numero * 100) / 100;
@@ -76,9 +74,9 @@ export function validarUsuario(
     errores.run =
       "RUN inválido: escribe sin puntos ni guion y verifica el dígito.";
   if (!correoValido(usuario.correo))
-    errores.correo = "Usa un correo @duoc.cl, @profesor.duoc.cl o @gmail.com.";
+    errores.correo = "Usa un correo electrónico válido.";
   if ((!editando || usuario.clave) && !claveValida(usuario.clave))
-    errores.clave = "La contraseña debe tener entre 4 y 10 caracteres.";
+    errores.clave = "La contraseña debe tener entre 12 y 72 bytes.";
   if (usuario.clave !== repetir)
     errores.repetir = "Las contraseñas deben coincidir.";
   return errores;

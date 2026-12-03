@@ -13,7 +13,7 @@ type Errores = Record<string, string>;
 const ContextoErrores = createContext<Errores>({});
 interface Props {
   children: ReactNode;
-  alEnviar: (datos: FormData, formulario: HTMLFormElement) => void;
+  alEnviar: (datos: FormData, formulario: HTMLFormElement) => void | Promise<unknown>;
   validar?: (datos: FormData) => Errores;
 }
 
@@ -42,8 +42,7 @@ export default function Formulario({ children, alEnviar, validar }: Props) {
         campo.type === "email" &&
         !correoValido(valor)
       )
-        encontrados[campo.name] =
-          "Usa un correo @duoc.cl, @profesor.duoc.cl o @gmail.com.";
+        encontrados[campo.name] = "Usa un correo electrónico válido.";
       else if (valor && !campo.validity.valid)
         encontrados[campo.name] =
           "Revisa el formato, la longitud o el rango permitido.";
@@ -81,18 +80,19 @@ export default function Formulario({ children, alEnviar, validar }: Props) {
             return visibles;
           });
         }}
-        onSubmit={(evento) => {
+        onSubmit={async (evento) => {
           evento.preventDefault();
-          const nuevos = revisar(evento.currentTarget);
+          const formulario = evento.currentTarget;
+          const nuevos = revisar(formulario);
           setErrores(nuevos);
           if (Object.keys(nuevos).length) {
-            const campo = evento.currentTarget.elements.namedItem(
+            const campo = formulario.elements.namedItem(
               Object.keys(nuevos)[0],
             );
             if (campo instanceof HTMLElement) campo.focus();
             return;
           }
-          alEnviar(new FormData(evento.currentTarget), evento.currentTarget);
+          await alEnviar(new FormData(formulario), formulario);
         }}
       >
         {children}

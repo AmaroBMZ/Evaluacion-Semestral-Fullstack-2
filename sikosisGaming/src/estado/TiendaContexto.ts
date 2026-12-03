@@ -5,7 +5,7 @@ import type { UsuarioDemo } from "../data/usuarios";
 export type CambiarDatos = (
   cambio: (datos: DatosTienda, usuario: UsuarioDemo | null) => void,
   mensaje: string,
-) => boolean;
+) => Promise<boolean>;
 export interface EstadoTienda {
   datos: DatosTienda;
   usuario: UsuarioDemo | null;
@@ -14,7 +14,8 @@ export interface EstadoTienda {
   error: boolean;
   cambiar: CambiarDatos;
   avisar: (texto: string, error?: boolean) => void;
-  ingresar: (correo: string, clave: string) => UsuarioDemo | null;
+  ingresar: (correo: string, clave: string) => Promise<UsuarioDemo | null>;
+  registrar: (usuario: UsuarioDemo, repetir: string) => Promise<boolean>;
   salir: () => boolean;
   agregar: (codigo: string, cantidad?: number) => void;
   actualizarSeguridad: (
@@ -22,7 +23,7 @@ export interface EstadoTienda {
     actual: string,
     nueva: string,
     repetir: string,
-  ) => boolean;
+  ) => Promise<boolean>;
 }
 export const TiendaContexto = createContext<EstadoTienda | null>(null);
 export function useTienda() {

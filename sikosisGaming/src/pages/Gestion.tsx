@@ -11,6 +11,20 @@ import FormularioUsuario from "../components/FormularioUsuario";
 import ListaOrdenes from "../components/ListaOrdenes";
 import type { Producto } from "../data/productos";
 
+
+function codigoSiguiente(productos: Producto[]) {
+  const codigos = productos.map((producto) => producto.codigo.trim());
+  const numeros = codigos
+    .filter((codigo) => /^\d+$/.test(codigo))
+    .map(Number)
+    .filter(Number.isSafeInteger);
+  if (numeros.length) return String(Math.max(...numeros) + 1);
+  let siguiente = 1;
+  while (codigos.some((codigo) => codigo.toLowerCase() === `prod-${siguiente}`))
+    siguiente++;
+  return `PROD-${siguiente}`;
+}
+
 // App importa estas vistas y las monta dentro del Outlet del panel Admin.
 export function ResumenAdmin() {
   const { datos } = useTienda();
@@ -142,7 +156,7 @@ export function EditarProducto() {
             ? { imagen: "Usa imagenes/archivo.jpg o una URL HTTPS." }
             : {};
         }}
-        alEnviar={(formulario) => {
+        alEnviar={async (formulario) => {
           const texto = (campo: string) =>
             String(formulario.get(campo) ?? "").trim();
           const nuevo: Producto = {
@@ -159,7 +173,7 @@ export function EditarProducto() {
             imagen: texto("imagen") || "/imagenes/SG_logo.png",
           };
           if (
-            cambiar(
+            await cambiar(
               (actuales, actor) =>
                 guardarProducto(actuales, actor, nuevo, codigo),
               "Producto guardado.",
@@ -170,10 +184,11 @@ export function EditarProducto() {
       >
         <Campo
           name="codigo"
-          etiqueta="Código (opcional al crear)"
-          defaultValue={producto?.codigo ?? ""}
+          etiqueta="Código"
+          defaultValue={producto?.codigo ?? codigoSiguiente(datos.productos)}
           readOnly={Boolean(producto)}
-          minLength={3}
+          required
+          minLength={1}
           maxLength={80}
         />
         <Campo
@@ -354,8 +369,8 @@ export function EditarUsuario() {
         key={correo ?? "nuevo"}
         inicial={usuario}
         modo="admin"
-        alGuardar={(nuevo, repetir) => {
-          const guardado = cambiar(
+        alGuardar={async (nuevo, repetir) => {
+          const guardado = await cambiar(
             (actuales, actor) =>
               guardarUsuario(actuales, actor, nuevo, repetir, correo),
             "Usuario guardado.",

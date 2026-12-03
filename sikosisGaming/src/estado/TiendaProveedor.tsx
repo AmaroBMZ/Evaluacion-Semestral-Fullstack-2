@@ -1,67 +1,159 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { TiendaContexto, type CambiarDatos } from "./TiendaContexto";
-import {
-  CLAVE_DATOS,
-  CLAVE_SESION,
-  datosIniciales,
-  guardarDatos,
-  leerDatos,
-} from "../logica/almacenamiento";
-import { cambiarCantidad, combinarCarritos } from "../logica/operaciones";
+import { guardarDatos, leerDatos } from "../logica/almacenamiento";
+import { cambiarCantidad } from "../logica/operaciones";
 import { claveValida, correoValido } from "../logica/validaciones";
 import type { DatosTienda } from "../data/modelos";
+import type { UsuarioDemo } from "../data/usuarios";
+import { api, CLAVE_SESION, CLAVE_TOKEN } from "../api/cliente";
 
 const mensajeError = (error: unknown) =>
-  error instanceof Error ? error.message : "No se pudo completar el cambio.";
-function cargar() {
+  error instanceof Error ? error.message : "No se pudo completar la solicitud.";
+
+function estadoInicial() {
   try {
     return {
       datos: leerDatos(),
       correo: sessionStorage.getItem(CLAVE_SESION),
-      aviso: "",
+      aviso: "Conectando con el backend...",
       error: false,
     };
   } catch {
     return {
-      datos: datosIniciales(),
+      datos: { productos: [], usuarios: [], carritos: {}, ordenes: [], mensajes: [] } as DatosTienda,
       correo: null,
-      aviso:
-        "No se pudieron leer los datos o la sesión. Revisa el almacenamiento del navegador; los datos originales se conservan.",
+      aviso: "No se pudo leer el carrito local.",
       error: true,
     };
   }
 }
 
-// Único estado de negocio para navbar, catálogo, carrito, cuenta y administración.
-// Persistimos ANTES de actualizar React, evitando anunciar éxito cuando falla el guardado.
+async function cargarDatos(datosBase: DatosTienda, usuario: UsuarioDemo | null) {
+  const datos: DatosTienda = {
+    productos: await api.productos(),
+    usuarios: usuario ? [usuario] : [],
+    carritos: datosBase.carritos,
+    ordenes: [],
+    mensajes: [],
+  };
+  if (!usuario) return datos;
+  const cargas: Promise<void>[] = [];
+  if (usuario.rol === "Cliente" || usuario.rol === "Administrador" || usuario.rol === "Vendedor")
+    cargas.push(api.ordenes(usuario.rol).then((ordenes) => { datos.ordenes = ordenes; }));
+  if (usuario.rol === "Administrador") {
+    cargas.push(api.usuarios().then((usuarios) => { datos.usuarios = usuarios; }));
+    cargas.push(api.mensajes().then((mensajes) => { datos.mensajes = mensajes; }));
+  }
+  const resultados = await Promise.allSettled(cargas);
+  const error = resultados.find((resultado) => resultado.status === "rejected");
+  if (error?.status === "rejected") throw error.reason;
+  return datos;
+}
+
+function usuarioEn(datos: DatosTienda, correo: string | null) {
+  return datos.usuarios.find((u) => u.correo === correo && u.activo) ?? null;
+}
+
+function iguales(a: unknown, b: unknown) {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+async function guardarEnBackend(antes: DatosTienda, despues: DatosTienda, actor: UsuarioDemo | null) {
+  let remoto = false;
+  for (const producto of despues.productos) {
+    const anterior = antes.productos.find((p) => p.codigo === producto.codigo);
+    if (!anterior || !iguales(anterior, producto)) {
+      await api.guardarProducto(producto, anterior?.codigo);
+      remoto = true;
+    }
+  }
+  for (const producto of antes.productos) {
+    if (!despues.productos.some((p) => p.codigo === producto.codigo)) {
+      await api.eliminarProducto(producto.codigo);
+      remoto = true;
+    }
+  }
+
+  for (const usuario of despues.usuarios) {
+    const anterior = antes.usuarios.find((u) => u.id === usuario.id || u.correo === usuario.correo);
+    if (iguales(anterior, usuario)) continue;
+    if (actor && usuario.correo === actor.correo) {
+      await api.actualizarPerfil(usuario);
+    } else {
+      await api.guardarUsuario(usuario);
+    }
+    remoto = true;
+  }
+  for (const usuario of antes.usuarios) {
+    if (!despues.usuarios.some((u) => u.id === usuario.id || u.correo === usuario.correo) && usuario.id) {
+      await api.eliminarUsuario(usuario.id);
+      remoto = true;
+    }
+  }
+
+  for (const orden of despues.ordenes) {
+    if (!antes.ordenes.some((o) => o.numero === orden.numero)) {
+      await api.crearOrden(orden);
+      remoto = true;
+    }
+  }
+  for (const mensaje of despues.mensajes) {
+    if (!antes.mensajes.some((m) => m.fecha === mensaje.fecha && m.correo === mensaje.correo)) {
+      await api.crearMensaje(mensaje);
+      remoto = true;
+    }
+  }
+  return remoto;
+}
+
 export default function TiendaProveedor({ children }: { children: ReactNode }) {
-  const [estado, setEstado] = useState(cargar);
-  const usuario =
-    estado.datos.usuarios.find((u) => u.correo === estado.correo && u.activo) ??
-    null;
+  const [estado, setEstado] = useState(estadoInicial);
+  const usuario = usuarioEn(estado.datos, estado.correo);
   const carrito = estado.datos.carritos[usuario?.correo ?? "visitante"] ?? [];
   const avisar = (aviso: string, error = false) =>
     setEstado((anterior) => ({ ...anterior, aviso, error }));
 
   useEffect(() => {
-    const sincronizar = (evento: StorageEvent) => {
-      if (evento.key === CLAVE_DATOS || evento.key === null)
-        setEstado(cargar());
-    };
-    window.addEventListener("storage", sincronizar);
-    return () => window.removeEventListener("storage", sincronizar);
+    let activo = true;
+    void (async () => {
+      try {
+        let actual: UsuarioDemo | null = null;
+        if (sessionStorage.getItem(CLAVE_TOKEN)) {
+          try {
+            actual = await api.yo();
+            sessionStorage.setItem(CLAVE_SESION, actual.correo);
+          } catch {
+            sessionStorage.removeItem(CLAVE_TOKEN);
+            sessionStorage.removeItem(CLAVE_SESION);
+          }
+        }
+        const datos = await cargarDatos(estado.datos, actual);
+        if (activo) setEstado({ datos, correo: actual?.correo ?? null, aviso: "Conectado al backend.", error: false });
+      } catch (error) {
+        if (activo) avisar(mensajeError(error), true);
+      }
+    })();
+    return () => { activo = false; };
+    // Solo se inicializa una vez al montar el proveedor.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const cambiar: CambiarDatos = (cambio, mensaje) => {
+  const cambiar: CambiarDatos = async (cambio, mensaje) => {
+    const antes = estado.datos;
+    const datos = structuredClone(antes);
+    const correo = sessionStorage.getItem(CLAVE_SESION);
+    const actor = usuarioEn(datos, correo);
     try {
-      // Leemos otra vez para comprobar stock y permisos recientes antes de cada operación.
-      const datos = leerDatos();
-      const correo = sessionStorage.getItem(CLAVE_SESION);
-      const actor =
-        datos.usuarios.find((u) => u.correo === correo && u.activo) ?? null;
       cambio(datos, actor);
+      const huboCambiosRemotos = await guardarEnBackend(antes, datos, actor);
       guardarDatos(datos);
-      setEstado({ datos, correo, aviso: mensaje, error: false });
+      if (huboCambiosRemotos) {
+        const usuarioActualizado = correo ? await api.yo() : null;
+        const datosActualizados = await cargarDatos(datos, usuarioActualizado);
+        setEstado({ datos: datosActualizados, correo, aviso: mensaje, error: false });
+      } else {
+        setEstado({ ...estado, datos, correo, aviso: mensaje, error: false });
+      }
       return true;
     } catch (error) {
       avisar(mensajeError(error), true);
@@ -69,35 +161,23 @@ export default function TiendaProveedor({ children }: { children: ReactNode }) {
     }
   };
 
-  // Sesión y datos usan dos almacenamientos. Si falla el segundo, revertimos la sesión.
-  function guardarConSesion(datos: DatosTienda, correo: string) {
-    const anterior = sessionStorage.getItem(CLAVE_SESION);
-    sessionStorage.setItem(CLAVE_SESION, correo);
+  async function registrar(nuevo: UsuarioDemo, repetir: string) {
+    if (nuevo.clave !== repetir) { avisar("Las contraseñas deben coincidir.", true); return false; }
+    if (!claveValida(nuevo.clave)) { avisar("Usa una contraseña de 12 a 72 caracteres.", true); return false; }
+    if (!correoValido(nuevo.correo)) { avisar("Usa un correo válido.", true); return false; }
     try {
-      guardarDatos(datos);
-    } catch (error) {
-      if (anterior === null) sessionStorage.removeItem(CLAVE_SESION);
-      else sessionStorage.setItem(CLAVE_SESION, anterior);
-      throw error;
-    }
-    setEstado({ datos, correo, aviso: "Sesión actualizada.", error: false });
+      const creado = await api.registrar(nuevo);
+      const datos = await cargarDatos(estado.datos, creado);
+      setEstado({ datos, correo: creado.correo, aviso: "Cuenta creada y sesión iniciada.", error: false });
+      return true;
+    } catch (error) { avisar(mensajeError(error), true); return false; }
   }
 
-  function ingresar(correo: string, clave: string) {
+  async function ingresar(correo: string, clave: string) {
     try {
-      const datos = leerDatos();
-      const cuenta = datos.usuarios.find(
-        (u) =>
-          u.correo === correo.trim().toLowerCase() &&
-          u.clave === clave &&
-          u.activo,
-      );
-      if (!cuenta)
-        throw new Error(
-          "Correo o contraseña incorrectos, o cuenta desactivada.",
-        );
-      if (cuenta.rol === "Cliente") combinarCarritos(datos, cuenta.correo);
-      guardarConSesion(datos, cuenta.correo);
+      const cuenta = await api.iniciarSesion(correo, clave);
+      const datos = await cargarDatos(estado.datos, cuenta);
+      setEstado({ datos, correo: cuenta.correo, aviso: "Sesión iniciada.", error: false });
       return cuenta;
     } catch (error) {
       avisar(mensajeError(error), true);
@@ -106,92 +186,44 @@ export default function TiendaProveedor({ children }: { children: ReactNode }) {
   }
 
   function salir() {
-    try {
-      sessionStorage.removeItem(CLAVE_SESION);
-      setEstado((anterior) => ({
-        ...anterior,
-        correo: null,
-        aviso: "Sesión cerrada.",
-        error: false,
-      }));
-      return true;
-    } catch {
-      avisar("No se pudo cerrar la sesión en el navegador.", true);
-      return false;
-    }
+    sessionStorage.removeItem(CLAVE_TOKEN);
+    sessionStorage.removeItem(CLAVE_SESION);
+    setEstado((anterior) => ({
+      ...anterior,
+      correo: null,
+      datos: { ...anterior.datos, usuarios: [], ordenes: [], mensajes: [] },
+      aviso: "Sesión cerrada.",
+      error: false,
+    }));
+    return true;
   }
 
   function agregar(codigo: string, cantidad = 1) {
-    cambiar((datos, actor) => {
-      if (!Number.isInteger(cantidad) || cantidad < 1)
-        throw new Error("Ingresa una cantidad entera positiva.");
+    void cambiar((datos, actor) => {
       const cuenta = actor?.correo ?? "visitante";
-      const anterior =
-        datos.carritos[cuenta]?.find((i) => i.codigo === codigo)?.cantidad ?? 0;
+      const anterior = datos.carritos[cuenta]?.find((i) => i.codigo === codigo)?.cantidad ?? 0;
       cambiarCantidad(datos, cuenta, codigo, anterior + cantidad);
     }, "Producto añadido al carrito.");
   }
 
-  function actualizarSeguridad(
-    correo: string,
-    actual: string,
-    nueva: string,
-    repetir: string,
-  ) {
+  async function actualizarSeguridad(correo: string, actual: string, nueva: string, repetir: string) {
     try {
-      const datos = leerDatos();
-      const anterior = sessionStorage.getItem(CLAVE_SESION);
-      const cuenta = datos.usuarios.find(
-        (u) => u.correo === anterior && u.activo,
-      );
-      if (cuenta?.rol !== "Cliente")
-        throw new Error("Inicia sesión como Cliente.");
-      correo = correo.trim().toLowerCase();
-      if (!correoValido(correo))
-        throw new Error("Usa un correo válido de los dominios permitidos.");
-      if (actual !== cuenta.clave)
-        throw new Error("La contraseña actual no es correcta.");
-      if (nueva && !claveValida(nueva))
-        throw new Error(
-          "La nueva contraseña debe tener entre 4 y 10 caracteres.",
-        );
-      if (nueva !== repetir)
-        throw new Error("Las nuevas contraseñas deben coincidir.");
-      if (datos.usuarios.some((u) => u !== cuenta && u.correo === correo))
-        throw new Error("Ese correo pertenece a otra cuenta.");
-      if (correo !== cuenta.correo) {
-        // Migramos las referencias para conservar carrito e historial al cambiar el correo.
-        datos.carritos[correo] = datos.carritos[cuenta.correo] ?? [];
-        delete datos.carritos[cuenta.correo];
-        datos.ordenes.forEach((o) => {
-          if (o.cliente === cuenta.correo) o.cliente = correo;
-        });
-        cuenta.correo = correo;
-      }
-      if (nueva) cuenta.clave = nueva;
-      guardarConSesion(datos, correo);
-      avisar("Cuenta actualizada. Usa tus nuevos datos en el próximo ingreso.");
+      const cuenta = usuarioEn(estado.datos, sessionStorage.getItem(CLAVE_SESION));
+      if (cuenta?.rol !== "Cliente") throw new Error("Inicia sesión como Cliente.");
+      if (!correoValido(correo)) throw new Error("Usa un correo válido.");
+      if (nueva && !claveValida(nueva)) throw new Error("La contraseña nueva debe tener 12 a 72 caracteres.");
+      if (nueva !== repetir) throw new Error("Las nuevas contraseñas deben coincidir.");
+      const actualizada = await api.actualizarCredenciales(correo.trim().toLowerCase(), actual, nueva);
+      const datos = await cargarDatos(estado.datos, actualizada);
+      setEstado({ datos, correo: actualizada.correo, aviso: "Datos de acceso actualizados.", error: false });
       return true;
-    } catch (error) {
-      avisar(mensajeError(error), true);
-      return false;
-    }
+    } catch (error) { avisar(mensajeError(error), true); return false; }
   }
 
   return (
-    <TiendaContexto.Provider
-      value={{
-        ...estado,
-        usuario,
-        carrito,
-        cambiar,
-        avisar,
-        ingresar,
-        salir,
-        agregar,
-        actualizarSeguridad,
-      }}
-    >
+    <TiendaContexto.Provider value={{
+      ...estado, usuario, carrito, cambiar, avisar, ingresar, registrar, salir, agregar, actualizarSeguridad,
+    }}>
       {children}
     </TiendaContexto.Provider>
   );

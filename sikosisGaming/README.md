@@ -1,14 +1,14 @@
-# Sikosis Gaming
+# Sikosis Gaming Frontend
 
-Aplicación React + TypeScript + Vite de la rama `migracion`.
+Frontend React + TypeScript conectado a los microservicios Spring Boot.
 
-Desde esta carpeta:
+## Inicio local
 
-```powershell
-npm.cmd ci
-npm.cmd run dev
-```
+1. Levanta el backend desde `ms-fullstack2` con `docker compose up --build -d`.
+2. Copia `.env.example` a `.env` si necesitas cambiar las URL de las API.
+3. En esta carpeta ejecuta `npm install` y `npm run dev`.
+4. Abre la dirección que muestra Vite (normalmente `http://localhost:5173`).
 
-Comprobaciones: `npm.cmd run build`, `npm.cmd run lint` y `npm.cmd run test:e2e` (requiere instalar Chromium con `npx.cmd playwright install chromium`).
+El catálogo, las cuentas, los pedidos y los mensajes se cargan o guardan mediante las API. El carrito y el token temporal de acceso se mantienen en `localStorage` y `sessionStorage`, respectivamente; el token se elimina al cerrar sesión o cerrar la pestaña.
 
-La [documentación principal](../README.md) describe instalación, rutas, componentes, cuentas y persistencia. El [mapa de migración](../docs/MIGRACION_REACT.md) relaciona las funciones de `main` con la implementación React.
+El registro crea clientes. Las cuentas de administrador y vendedor iniciales se crean desde las variables locales del backend. No se muestran credenciales de demostración en esta interfaz.

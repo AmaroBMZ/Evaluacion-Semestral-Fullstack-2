@@ -82,11 +82,11 @@ export default function Cliente() {
         </p>
         <Formulario
           key={usuario.correo}
-          alEnviar={(formulario, elemento) => {
+          alEnviar={async (formulario, elemento) => {
             const texto = (campo: string) =>
               String(formulario.get(campo) ?? "");
             if (
-              actualizarSeguridad(
+              await actualizarSeguridad(
                 texto("correo"),
                 texto("actual"),
                 texto("nueva"),
@@ -115,8 +115,8 @@ export default function Cliente() {
             name="nueva"
             etiqueta="Nueva contraseña (opcional)"
             type="password"
-            minLength={4}
-            maxLength={10}
+            minLength={12}
+            maxLength={72}
             autoComplete="new-password"
           />
           <Campo

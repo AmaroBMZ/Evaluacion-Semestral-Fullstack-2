@@ -1,7 +1,6 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import FormularioUsuario from "../components/FormularioUsuario";
 import { useTienda } from "../estado/TiendaContexto";
-import { guardarUsuario } from "../logica/operaciones";
 
 // ==========================================
 // PÁGINA DE REGISTRO DE USUARIO
@@ -9,27 +8,23 @@ import { guardarUsuario } from "../logica/operaciones";
 // Permite a nuevos usuarios crear una cuenta de demostración con rol Cliente.
 // Tras completar el formulario, guarda el usuario y permite iniciar sesión.
 export default function Registro() {
-  const { cambiar } = useTienda();
+  const { registrar } = useTienda();
+  const navegar = useNavigate();
   return (
     <main className="container py-4">
       <h1>Registro de usuario</h1>
-      <p>
-        Crea una cuenta de demostración. Usa datos ficticios y una contraseña de
-        prueba.
-      </p>
+      <p>Tu cuenta se registra en PostgreSQL. Las contraseñas se guardan cifradas.</p>
       <p>
         ¿Ya tienes cuenta? <Link to="/login">Inicia sesión</Link>.
       </p>
       <section className="panel p-4">
         <FormularioUsuario
           modo="registro"
-          alGuardar={(usuario, repetir) =>
-            cambiar(
-              (datos, actor) =>
-                guardarUsuario(datos, actor, usuario, repetir, undefined, true),
-              "Cuenta creada. Ahora puedes iniciar sesión.",
-            )
-          }
+          alGuardar={async (usuario, repetir) => {
+            const creada = await registrar(usuario, repetir);
+            if (creada) navegar("/cliente");
+            return creada;
+          }}
         />
       </section>
     </main>

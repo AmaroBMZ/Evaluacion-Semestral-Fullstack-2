@@ -154,10 +154,10 @@ export default function Carrito() {
               className="btn boton-verde mt-3"
               disabled={!valido || usuario?.rol !== "Cliente"}
               onClick={() => {
-                // Se vuelve a leer el almacenamiento dentro de cambiar antes de descontar stock.
+                // El proveedor persiste el pedido en órdenes-service.
                 if (
                   window.confirm(
-                    "¿Confirmar este pedido de demostración? Se descontará stock, sin cobros ni despachos.",
+                    "¿Confirmar este pedido de demostración? Se guardará en el backend. No se realizará ningún cobro.",
                   )
                 )
                   cambiar((actuales, actor) => {

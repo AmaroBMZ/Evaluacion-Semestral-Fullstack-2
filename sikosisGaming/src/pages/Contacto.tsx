@@ -20,13 +20,13 @@ export default function Contacto() {
 
       <section className="panel p-4">
         <Formulario
-          alEnviar={(formulario, elemento) => {
+          alEnviar={async (formulario, elemento) => {
             const texto = (campo: string) =>
               String(formulario.get(campo) ?? "").trim();
 
             // Guarda el nuevo mensaje en el estado global
             if (
-              cambiar((datos) => {
+              await cambiar((datos) => {
                 datos.mensajes.push({
                   fecha: new Date().toISOString(),
                   nombre: texto("nombre"),
@@ -40,12 +40,7 @@ export default function Contacto() {
           }}
         >
           <Campo name="nombre" etiqueta="Nombre" required maxLength={100} />
-          <Campo
-            name="correo"
-            etiqueta="Correo electrónico (opcional)"
-            type="email"
-            maxLength={100}
-          />
+          <Campo name="correo" etiqueta="Correo electrónico (opcional)" type="email" maxLength={100} />
           <Campo
             name="comentario"
             etiqueta="Comentario"

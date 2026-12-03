@@ -1,5 +1,4 @@
 import { Link, useNavigate } from "react-router-dom";
-import { usuariosDemo } from "../data/usuarios";
 import { useTienda } from "../estado/TiendaContexto";
 import Formulario, { Campo } from "../components/Formulario";
 
@@ -16,8 +15,8 @@ export default function Login() {
       <h1>Iniciar sesión</h1>
       <section className="panel p-4">
         <Formulario
-          alEnviar={(datos) => {
-            const usuario = ingresar(
+          alEnviar={async (datos) => {
+            const usuario = await ingresar(
               String(datos.get("correo")),
               String(datos.get("clave")),
             );
@@ -45,27 +44,14 @@ export default function Login() {
             etiqueta="Contraseña"
             type="password"
             required
-            minLength={4}
-            maxLength={10}
+            minLength={12}
+            maxLength={72}
             autoComplete="current-password"
           />
           <button className="btn boton-verde" type="submit">
             Ingresar
           </button>
         </Formulario>
-        <hr />
-        <h2 className="h5">Cuentas iniciales de demostración</h2>
-        <ul>
-          {usuariosDemo.map((u) => (
-            <li key={u.correo}>
-              <strong>{u.rol}:</strong> {u.correo} / {u.clave}
-            </li>
-          ))}
-        </ul>
-        <p className="small">
-          Son cuentas locales. Si modificas sus datos, utiliza las credenciales
-          actualizadas.
-        </p>
       </section>
       <p>
         ¿No tienes cuenta? <Link to="/registro">Regístrate</Link>.
