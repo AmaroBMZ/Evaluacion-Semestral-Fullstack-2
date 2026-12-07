@@ -1,3 +1,4 @@
+/** Cliente HTTP del frontend: conecta autenticación y operaciones de tienda con los cuatro microservicios. */
 import type { Mensaje, Orden } from "../data/modelos";
 import type { Producto } from "../data/productos";
 import type { UsuarioDemo } from "../data/usuarios";
@@ -54,6 +55,7 @@ type DetalleOrden = {
   entrega?: Orden["entrega"];
 };
 
+/** Envía una solicitud HTTP al microservicio indicado, agrega el JWT y convierte errores HTTP en errores legibles. */
 async function solicitar<T>(base: string, ruta: string, opciones: RequestInit = {}) {
   const headers = new Headers(opciones.headers);
   if (opciones.body && !headers.has("Content-Type"))
@@ -80,6 +82,7 @@ async function solicitar<T>(base: string, ruta: string, opciones: RequestInit = 
   }
 }
 
+/** Convierte la respuesta del servicio de usuarios al modelo que usa la interfaz. */
 export function usuarioDesdeApi(u: UsuarioApi): UsuarioDemo {
   const rol = u.rol.replace(/^ROLE_/, "");
   return {
@@ -99,6 +102,7 @@ export function usuarioDesdeApi(u: UsuarioApi): UsuarioDemo {
   };
 }
 
+/** Adapta los nombres y campos de producto de la API al modelo del catálogo. */
 function productoDesdeApi(p: ProductoApi): Producto {
   return {
     codigo: p.codigo,
@@ -112,6 +116,7 @@ function productoDesdeApi(p: ProductoApi): Producto {
   };
 }
 
+/** Convierte el detalle de un pedido recibido desde el servicio al modelo de la tienda. */
 function detalleDesdeApi(detalle: string): DetalleOrden {
   try {
     return JSON.parse(detalle) as DetalleOrden;
@@ -120,6 +125,7 @@ function detalleDesdeApi(detalle: string): DetalleOrden {
   }
 }
 
+/** Adapta una orden de la API al formato que muestran las páginas. */
 function ordenDesdeApi(o: OrdenApi): Orden {
   const detalle = detalleDesdeApi(o.detallePedido);
   return {
@@ -162,6 +168,11 @@ export const api = {
     sessionStorage.setItem(CLAVE_TOKEN, respuesta.token);
     sessionStorage.setItem(CLAVE_SESION, respuesta.usuario.correo);
     return usuarioDesdeApi(respuesta.usuario);
+  },
+  renovarToken: async () => {
+    const respuesta = await solicitar<AuthApi>(bases.usuarios, "/api/auth/refresh", { method: "POST" });
+    sessionStorage.setItem(CLAVE_TOKEN, respuesta.token);
+    sessionStorage.setItem(CLAVE_SESION, respuesta.usuario.correo);
   },
   registrar: async (usuario: UsuarioDemo) => {
     const respuesta = await solicitar<AuthApi>(bases.usuarios, "/api/auth/register", {

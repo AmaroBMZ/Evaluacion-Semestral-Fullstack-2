@@ -1,3 +1,4 @@
+/** Vistas administrativas para consultar y gestionar productos, cuentas, pedidos y mensajes. */
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTienda } from "../estado/TiendaContexto";
 import {
@@ -12,6 +13,7 @@ import ListaOrdenes from "../components/ListaOrdenes";
 import type { Producto } from "../data/productos";
 
 
+/** Propone el siguiente código numérico que no está ocupado en el catálogo. */
 function codigoSiguiente(productos: Producto[]) {
   const codigos = productos.map((producto) => producto.codigo.trim());
   const numeros = codigos
@@ -54,6 +56,7 @@ export function ResumenAdmin() {
   );
 }
 
+/** Lista los productos y ofrece las acciones permitidas de creación, edición y eliminación. */
 export function ProductosAdmin() {
   const { datos, usuario, cambiar } = useTienda();
   const admin = usuario?.rol === "Administrador";
@@ -133,6 +136,7 @@ export function ProductosAdmin() {
   );
 }
 
+/** Presenta y procesa el formulario administrativo de producto nuevo o existente. */
 export function EditarProducto() {
   const { codigo } = useParams();
   const { datos, cambiar } = useTienda();
@@ -259,6 +263,7 @@ export function EditarProducto() {
   );
 }
 
+/** Lista las cuentas y permite al administrador abrir su ficha o editar sus datos. */
 export function UsuariosAdmin() {
   const { datos } = useTienda();
   return (
@@ -311,6 +316,7 @@ export function UsuariosAdmin() {
   );
 }
 
+/** Muestra la ficha de una cuenta seleccionada. */
 export function VerUsuario() {
   const { correo } = useParams();
   const { datos } = useTienda();
@@ -350,6 +356,7 @@ export function VerUsuario() {
   );
 }
 
+/** Presenta el formulario administrativo para actualizar una cuenta. */
 export function EditarUsuario() {
   const { correo } = useParams();
   const { datos, cambiar } = useTienda();
@@ -383,6 +390,7 @@ export function EditarUsuario() {
   );
 }
 
+/** Muestra los pedidos para su consulta y seguimiento administrativo. */
 export function OrdenesAdmin() {
   const { datos } = useTienda();
   return (
@@ -392,6 +400,7 @@ export function OrdenesAdmin() {
     </>
   );
 }
+/** Muestra los mensajes enviados desde Contacto para revisión administrativa. */
 export function MensajesAdmin() {
   const { datos } = useTienda();
   return (

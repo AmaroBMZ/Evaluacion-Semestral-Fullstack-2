@@ -1,3 +1,4 @@
+/** Mantiene la sesión y los datos de la tienda; coordina la carga y escritura entre React y el backend. */
 import { useEffect, useState, type ReactNode } from "react";
 import { TiendaContexto, type CambiarDatos } from "./TiendaContexto";
 import { guardarDatos, leerDatos } from "../logica/almacenamiento";
@@ -10,6 +11,7 @@ import { api, CLAVE_SESION, CLAVE_TOKEN } from "../api/cliente";
 const mensajeError = (error: unknown) =>
   error instanceof Error ? error.message : "No se pudo completar la solicitud.";
 
+/** Recupera sesión y datos locales o prepara un estado vacío si el navegador no ofrece almacenamiento. */
 function estadoInicial() {
   try {
     return {
@@ -28,6 +30,7 @@ function estadoInicial() {
   }
 }
 
+/** Carga productos, perfil, pedidos y mensajes desde los servicios según el usuario activo. */
 async function cargarDatos(datosBase: DatosTienda, usuario: UsuarioDemo | null) {
   const datos: DatosTienda = {
     productos: await api.productos(),
@@ -50,14 +53,17 @@ async function cargarDatos(datosBase: DatosTienda, usuario: UsuarioDemo | null) 
   return datos;
 }
 
+/** Busca en el estado local la cuenta asociada al correo indicado. */
 function usuarioEn(datos: DatosTienda, correo: string | null) {
   return datos.usuarios.find((u) => u.correo === correo && u.activo) ?? null;
 }
 
+/** Compara valores serializables para detectar qué cambió antes de enviar actualizaciones. */
 function iguales(a: unknown, b: unknown) {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
+/** Envía al microservicio correspondiente solo los cambios de datos detectados. */
 async function guardarEnBackend(antes: DatosTienda, despues: DatosTienda, actor: UsuarioDemo | null) {
   let remoto = false;
   for (const producto of despues.productos) {
@@ -106,6 +112,7 @@ async function guardarEnBackend(antes: DatosTienda, despues: DatosTienda, actor:
   return remoto;
 }
 
+/** Comparte el estado y las operaciones de la tienda con las páginas React. */
 export default function TiendaProveedor({ children }: { children: ReactNode }) {
   const [estado, setEstado] = useState(estadoInicial);
   const usuario = usuarioEn(estado.datos, estado.correo);
@@ -120,6 +127,7 @@ export default function TiendaProveedor({ children }: { children: ReactNode }) {
         let actual: UsuarioDemo | null = null;
         if (sessionStorage.getItem(CLAVE_TOKEN)) {
           try {
+            await api.renovarToken();
             actual = await api.yo();
             sessionStorage.setItem(CLAVE_SESION, actual.correo);
           } catch {
@@ -161,6 +169,7 @@ export default function TiendaProveedor({ children }: { children: ReactNode }) {
     }
   };
 
+  /** Valida la clave y registra al cliente en el servicio de autenticación. */
   async function registrar(nuevo: UsuarioDemo, repetir: string) {
     if (nuevo.clave !== repetir) { avisar("Las contraseñas deben coincidir.", true); return false; }
     if (!claveValida(nuevo.clave)) { avisar("Usa una contraseña de 12 a 72 caracteres.", true); return false; }
@@ -173,6 +182,7 @@ export default function TiendaProveedor({ children }: { children: ReactNode }) {
     } catch (error) { avisar(mensajeError(error), true); return false; }
   }
 
+  /** Inicia sesión en el backend y guarda el token y perfil devueltos. */
   async function ingresar(correo: string, clave: string) {
     try {
       const cuenta = await api.iniciarSesion(correo, clave);
@@ -185,6 +195,7 @@ export default function TiendaProveedor({ children }: { children: ReactNode }) {
     }
   }
 
+  /** Borra token y sesión local al cerrar sesión. */
   function salir() {
     sessionStorage.removeItem(CLAVE_TOKEN);
     sessionStorage.removeItem(CLAVE_SESION);
@@ -198,6 +209,7 @@ export default function TiendaProveedor({ children }: { children: ReactNode }) {
     return true;
   }
 
+  /** Actualiza el carrito y sincroniza la cantidad con el stock disponible. */
   function agregar(codigo: string, cantidad = 1) {
     void cambiar((datos, actor) => {
       const cuenta = actor?.correo ?? "visitante";
@@ -206,6 +218,7 @@ export default function TiendaProveedor({ children }: { children: ReactNode }) {
     }, "Producto añadido al carrito.");
   }
 
+  /** Valida la contraseña actual y solicita al backend el cambio de credenciales. */
   async function actualizarSeguridad(correo: string, actual: string, nueva: string, repetir: string) {
     try {
       const cuenta = usuarioEn(estado.datos, sessionStorage.getItem(CLAVE_SESION));

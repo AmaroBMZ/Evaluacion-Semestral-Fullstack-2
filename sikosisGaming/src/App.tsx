@@ -1,3 +1,4 @@
+/** Compone las páginas, rutas protegidas, navegación global y controles de acceso por rol. */
 import { Link, Navigate, Outlet, Route, Routes } from "react-router-dom";
 import type { Rol } from "./data/usuarios";
 import { useTienda } from "./estado/TiendaContexto";

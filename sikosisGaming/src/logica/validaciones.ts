@@ -35,6 +35,7 @@ export const imagenSegura = (ruta: string) =>
       ? "/" + ruta
       : ruta;
 
+/** Devuelve errores por campo cuando los datos del perfil no cumplen las reglas. */
 export function validarPerfil(usuario: UsuarioDemo): Record<string, string> {
   const errores: Record<string, string> = {};
   for (const campo of ["nombre", "apellidos", "direccion"] as const) {
@@ -64,6 +65,7 @@ export function validarPerfil(usuario: UsuarioDemo): Record<string, string> {
   return errores;
 }
 
+/** Valida los datos de registro o edición y entrega los errores que muestra el formulario. */
 export function validarUsuario(
   usuario: UsuarioDemo,
   repetir: string,

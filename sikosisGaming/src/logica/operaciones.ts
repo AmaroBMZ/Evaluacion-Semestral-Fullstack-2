@@ -1,3 +1,4 @@
+/** Reglas puras para carrito, pedidos, productos, usuarios y permisos locales de la interfaz. */
 import type { DatosTienda, ItemCarrito, Orden } from "../data/modelos";
 import type { Producto } from "../data/productos";
 import type { UsuarioDemo } from "../data/usuarios";
@@ -14,6 +15,7 @@ export function exigirAdministrador(usuario: UsuarioDemo | null) {
     throw new Error("Solo un administrador puede modificar estos datos.");
 }
 
+/** Actualiza la cantidad de un producto en el carrito y evita superar el stock. */
 export function cambiarCantidad(
   datos: DatosTienda,
   cuenta: string,
@@ -37,6 +39,7 @@ export function cambiarCantidad(
   datos.carritos[cuenta] = carrito;
 }
 
+/** Une el carrito de invitado con el asociado a la cuenta que inició sesión. */
 export function combinarCarritos(datos: DatosTienda, correo: string) {
   const unidos: ItemCarrito[] = [];
   for (const item of [
@@ -61,6 +64,7 @@ export function combinarCarritos(datos: DatosTienda, correo: string) {
   datos.carritos.visitante = [];
 }
 
+/** Construye el pedido, calcula sus importes y descuenta el stock en el estado de trabajo. */
 export function crearPedido(
   datos: DatosTienda,
   usuario: UsuarioDemo | null,
@@ -106,6 +110,7 @@ export function crearPedido(
   return orden;
 }
 
+/** Valida y crea o actualiza el producto dentro del catálogo local. */
 export function guardarProducto(
   datos: DatosTienda,
   actor: UsuarioDemo | null,
@@ -150,6 +155,7 @@ export function guardarProducto(
   else datos.productos.push(producto);
 }
 
+/** Elimina del catálogo el producto seleccionado. */
 export function eliminarProducto(
   datos: DatosTienda,
   actor: UsuarioDemo | null,
@@ -164,6 +170,7 @@ export function eliminarProducto(
   // Las órdenes conservan su copia histórica, incluso si se elimina el producto.
 }
 
+/** Valida y crea o actualiza los datos de la cuenta. */
 export function guardarUsuario(
   datos: DatosTienda,
   actor: UsuarioDemo | null,

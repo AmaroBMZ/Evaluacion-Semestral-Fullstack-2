@@ -1,3 +1,4 @@
+/** Componentes de formulario que centralizan la validación y los mensajes de error accesibles. */
 import {
   createContext,
   useContext,

@@ -1,3 +1,4 @@
+/** Lee y guarda el estado local permitido para conservar los carritos entre recargas. */
 import type { DatosTienda } from "../data/modelos";
 
 export const CLAVE_DATOS = "sikosis-carritos-v1";

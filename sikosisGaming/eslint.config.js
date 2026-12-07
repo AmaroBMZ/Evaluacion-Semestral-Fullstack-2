@@ -1,3 +1,4 @@
+// Define las reglas de revisión estática para JavaScript, TypeScript y React.
 import js from '@eslint/js'
 import globals from 'globals'
 import reactHooks from 'eslint-plugin-react-hooks'
@@ -6,7 +7,7 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  globalIgnores(['dist', 'jasmine-build', 'test-dist', 'coverage', 'playwright-report', 'playwright-integration-report', 'test-results']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
@@ -18,5 +19,9 @@ export default defineConfig([
     languageOptions: {
       globals: globals.browser,
     },
+  },
+  {
+    files: ['tests/unit/**/*.tsx'],
+    languageOptions: { globals: globals.jasmine },
   },
 ])
